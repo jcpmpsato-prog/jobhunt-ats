@@ -8,4 +8,6 @@ Use o comando `npm run build` e publique `out`, conforme netlify.toml. As funç�
 
 O radar usa Remotive por demanda e importa o JSON do Head Hunter Diário, com a lista `vagas`. LinkedIn e Indeed abrem buscas na sessão do próprio usuário. Rodadas sem descrição completa pedem o texto na tela de análise.
 
-O estúdio usa análise local para o módulo de aderência isolado ou uma chave Anthropic informada na página. Transcrição opcional usa uma chave OpenAI. Essas chaves do estúdio ficam em memória até sair da página. O botão informa quando o material será enviado ao provedor. PDF e Word são gerados no navegador.
+A página é dividida em telas (Início, Comunidade, Radar de vagas, Estúdio de entrevistas e Configurações), abertas pelo menu lateral esquerdo; o endereço acompanha a tela (`#radar`, `#estudio`…). O último item do menu abre o Manual em pop-up (`#manual`).
+
+O estúdio usa análise local para o módulo de aderência isolado ou a chave Anthropic salva em Configurações. Transcrição opcional usa uma chave OpenAI. As chaves são salvas uma única vez no `localStorage` do navegador do usuário (`ats_mvp_key` e `vh_openai_key`), não aparecem no Estúdio e podem ser trocadas ou removidas em Configurações. O botão informa quando o material será enviado ao provedor. PDF e Word são gerados no navegador.

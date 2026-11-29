@@ -1,8 +1,11 @@
 'use client'
-import { useState, type FormEvent } from 'react'
-import Jobs from './Jobs'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import Jobs, { type PickedJob } from './Jobs'
 import Studio from './Studio'
 import Directory from './Directory'
+import Settings from './Settings'
+import Manual from './Manual'
+import { ANTHROPIC_KEY, OPENAI_KEY, useStoredSecret } from './useStoredSecret'
 
 interface TrackInfo {
   label?: string
@@ -19,11 +22,53 @@ const tracks: Record<string, TrackInfo> = {
 }
 type Track = keyof typeof tracks
 
+// Cada atividade é uma tela própria; o endereço (#radar, #estudio…) acompanha a tela aberta.
+const views = [
+  { id: 'inicio', label: 'Início', hint: 'Visão geral do departamento' },
+  { id: 'comunidade', label: 'Comunidade', hint: 'Especialidades, busca e inscrição' },
+  { id: 'radar', label: 'Radar de vagas', hint: 'Remotive, LinkedIn e Indeed' },
+  { id: 'estudio', label: 'Estúdio de entrevistas', hint: 'Aderência, preparação e relatórios' },
+  { id: 'configuracoes', label: 'Configurações', hint: 'Chaves de API' },
+] as const
+type View = (typeof views)[number]['id']
+const manualHashes = ['manual', 'ajuda']
+const siteTitle = 'V-Head Hunter | Departamento de Profissionais · V-WORK'
+
 export default function Department() {
+  const [view, setView] = useState<View>('inicio')
+  const [manualOpen, setManualOpen] = useState(false)
   const [track, setTrack] = useState<Track>('Thinkers')
   const [term, setTerm] = useState('')
   const [status, setStatus] = useState('')
   const [sending, setSending] = useState(false)
+  const [job, setJob] = useState('')
+  const [jobSource, setJobSource] = useState<{ title: string; url: string } | null>(null)
+  const anthropic = useStoredSecret(ANTHROPIC_KEY)
+  const openai = useStoredSecret(OPENAI_KEY)
+  const main = useRef<HTMLElement>(null)
+  const menu = useRef<HTMLElement>(null)
+  const firstView = useRef(true)
+
+  useEffect(() => {
+    function sync() {
+      let id = ''
+      try { id = decodeURIComponent(window.location.hash.slice(1)) } catch { /* endereço malformado: cai no início */ }
+      if (manualHashes.includes(id)) { setManualOpen(true); return }
+      setView(views.some(item => item.id === id) ? (id as View) : 'inicio')
+    }
+    sync()
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
+
+  useEffect(() => {
+    document.title = view === 'inicio' ? siteTitle : views.find(item => item.id === view)!.label + ' | V-Head Hunter · V-WORK'
+    if (firstView.current) { firstView.current = false; return }
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    main.current?.focus({ preventScroll: true })
+    menu.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [view])
+
   async function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
@@ -39,32 +84,61 @@ export default function Department() {
     } catch { setStatus('Falha ao enviar a inscrição. Seus campos continuam preenchidos para tentar novamente.') }
     finally { setSending(false) }
   }
+
+  function analyze(picked: PickedJob) {
+    setJob(picked.description)
+    setJobSource({ title: picked.title, url: picked.url })
+    window.location.hash = 'estudio'
+  }
+
   const keywords = [tracks[track].terms, term.trim()].filter(Boolean).join(' ')
-  return <main className="vh">
-    <header className="vh-nav"><a href="#inicio" className="vh-brand">V<span>／</span>WORK</a><nav aria-label="Departamento"><a href="#comunidade">Comunidade</a><a href="#radar">Vagas</a></nav></header>
-    <section className="vh-hero" id="inicio"><div><p className="vh-kicker">V-WORK TOWER &nbsp; / &nbsp; DEPARTAMENTO DE PROFISSIONAIS</p>
-      <h1>V-Head<br/><em>Hunter.</em></h1><p className="vh-intro">Encontre sua próxima oportunidade ou traga sua experiência para a comunidade de profissionais da V-WORK.</p>
-      <div className="vh-actions"><a className="vh-primary" href="#comunidade">Conhecer a comunidade ↓</a><a href="#radar">Buscar vagas ↗</a></div></div>
-      <div className="vh-art" aria-hidden="true"><div>V</div></div>
-    </section>
-    <section id="comunidade" className="vh-section"><p className="vh-kicker">COMUNIDADE V-WORK</p><h2>Encontre sua especialidade.</h2>
-      <div className="vh-tracks">{(Object.keys(tracks) as Track[]).map(name => <button className="vh-track" aria-pressed={track === name} key={name} onClick={() => {setTrack(name); setStatus('')}}>
-        <small>{tracks[name].title}</small><strong>{tracks[name].label || name}</strong><span>{tracks[name].text}</span></button>)}</div>
-      <div className="vh-grid"><div className="vh-panel"><h3>Buscar profissionais</h3><p>Explore perfis de {tracks[track].label || track} por competência, empresa ou localização.</p>
-      <label>Refinar busca<input value={term} onChange={e=>setTerm(e.target.value)} placeholder="Ex. São Paulo, saúde, gestão de portfólio"/></label>
-      <div className="vh-actions"><a href={'https://www.linkedin.com/search/results/people/?keywords='+encodeURIComponent(keywords)} target="_blank" rel="noreferrer">Buscar no LinkedIn ↗</a>
-      {track === 'Devs' && <a href={'https://github.com/search?type=users&q='+encodeURIComponent(term.trim() || 'location:Brazil')} target="_blank" rel="noreferrer">Buscar no GitHub ↗</a>}</div></div>
-      <form className="vh-panel" onSubmit={apply}><h3>Participar como {tracks[track].label || track}</h3>
-      <p>Inscreva seu perfil para fazer parte da comunidade V-WORK. Esta inscrição não é uma candidatura a uma vaga.</p><input type="hidden" name="track" value={track}/>
-      <label>Nome<input name="name" required maxLength={120} autoComplete="name"/></label><label>E-mail de contato<input name="email" type="email" required maxLength={254} autoComplete="email"/></label>
-      <label>Competências<input name="skills" maxLength={600} placeholder="Ex. Kaizen, gestão de portfólio"/></label><label>Perfil ou portfólio<input name="portfolio" type="url" placeholder="https://" required maxLength={1000}/></label>
-      <label className="vh-check"><input type="checkbox" required name="consent" value="yes"/>Autorizo a V-WORK a avaliar meu perfil e entrar em contato sobre a comunidade.</label>
-      <button disabled={sending}>{sending?'Enviando…':'Enviar inscrição'}</button><p role="status">{status}</p></form></div><Directory key={track} track={track} label={tracks[track].label || track}/>
-    </section>
-    <section className="vh-section" id="manual"><p className="vh-kicker">AJUDA</p><h2>Como usar o V-Head Hunter.</h2>
-      <details className="vh-help"><summary>Radar de vagas</summary><p>Digite um cargo e busque na Remotive. LinkedIn e Indeed abrem buscas nas próprias plataformas. Para carregar várias vagas encontradas pelo Head Hunter Diário, selecione o arquivo JSON daquela rodada. Para uma vaga individual, use o link ou copie a descrição para o Estúdio.</p></details>
-      <details className="vh-help"><summary>Comunidade e inscrição profissional</summary><p>Escolha Thinkers, Devs, Project &amp; Delivery Managers ou Master Black Belts. “Buscar profissionais” abre uma busca pública no LinkedIn e, para Devs, no GitHub. “Participar como…” cadastra seu perfil na comunidade V-WORK. Informe nome, e-mail, competências e link do perfil ou portfólio e autorize o contato. O diretório de inscritos é uma área interna e requer a credencial do departamento.</p></details>
-      <details className="vh-help"><summary>Estúdio, triangulação com LinkedIn e arquivos</summary><p>Envie o currículo e revise o texto extraído. Cole a descrição completa da vaga. Selecione os módulos desejados; “Triangulação” compara a vaga e o currículo com o conteúdo do seu perfil do LinkedIn. Cole as seções relevantes do perfil, pois um link sozinho pode exigir login e não ser acessível. Aderência pode ser calculada localmente; os demais módulos usam a chave Anthropic. Para revisar uma gravação, envie áudio de até 25 MB e informe uma chave OpenAI para transcrição, ou cole uma transcrição. Confira a transcrição antes de gerar o relatório. Baixe o resultado em PDF ou Word.</p></details>
-    </section>
-    <Jobs/><Studio/><footer>V-WORK &nbsp; / &nbsp; Departamento de Profissionais</footer></main>
+  const trackLabel = tracks[track].label || track
+  const keyHint = !anthropic.ready ? 'Chaves de API' : anthropic.value ? 'Chave Anthropic salva' : 'Chave Anthropic pendente'
+
+  return <div className="vh vh-shell">
+    <aside className="vh-side">
+      <div className="vh-side-head"><a href="#inicio" className="vh-brand">V<span>／</span>WORK</a><p>V-Head Hunter</p></div>
+      <nav className="vh-menu" aria-label="Atividades" ref={menu}>
+        {views.map(item => <a key={item.id} href={'#' + item.id} aria-current={view === item.id ? 'page' : undefined} className={item.id === 'configuracoes' ? 'vh-menu-last' : undefined}>
+          <strong>{item.label}</strong><span>{item.id === 'configuracoes' ? keyHint : item.hint}</span></a>)}
+        <button type="button" aria-haspopup="dialog" onClick={() => setManualOpen(true)}><strong>Manual</strong><span>Guia de uso, passo a passo</span></button>
+      </nav>
+      <p className="vh-side-foot">V-WORK &nbsp;/&nbsp; Departamento de Profissionais</p>
+    </aside>
+
+    <main className="vh-main" ref={main} tabIndex={-1}>
+      <section className="vh-hero" hidden={view !== 'inicio'}>
+        <div><p className="vh-kicker">V-WORK TOWER &nbsp; / &nbsp; DEPARTAMENTO DE PROFISSIONAIS</p>
+          <h1>V-Head<br/><em>Hunter.</em></h1>
+          <p className="vh-intro">Encontre sua próxima oportunidade ou traga sua experiência para a comunidade de profissionais da V-WORK.</p>
+          <div className="vh-actions"><a className="vh-primary" href="#comunidade">Conhecer a comunidade</a><a href="#radar">Buscar vagas</a><a href="#estudio">Preparar candidatura</a></div></div>
+        <div className="vh-art" aria-hidden="true"><div>V</div></div>
+      </section>
+
+      <section className="vh-section" hidden={view !== 'comunidade'}>
+        <p className="vh-kicker">COMUNIDADE V-WORK</p><h2>Encontre sua especialidade.</h2>
+        <div className="vh-tracks">{(Object.keys(tracks) as Track[]).map(name => <button className="vh-track" aria-pressed={track === name} key={name} onClick={() => { setTrack(name); setStatus('') }}>
+          <small>{tracks[name].title}</small><strong>{tracks[name].label || name}</strong><span>{tracks[name].text}</span></button>)}</div>
+        <div className="vh-grid">
+          <div className="vh-panel"><h3>Buscar profissionais</h3><p>Explore perfis de {trackLabel} por competência, empresa ou localização.</p>
+            <label>Refinar busca<input value={term} onChange={e => setTerm(e.target.value)} placeholder="Ex. São Paulo, saúde, gestão de portfólio"/></label>
+            <div className="vh-actions"><a href={'https://www.linkedin.com/search/results/people/?keywords=' + encodeURIComponent(keywords)} target="_blank" rel="noreferrer">Buscar no LinkedIn ↗</a>
+              {track === 'Devs' && <a href={'https://github.com/search?type=users&q=' + encodeURIComponent(term.trim() || 'location:Brazil')} target="_blank" rel="noreferrer">Buscar no GitHub ↗</a>}</div></div>
+          <form className="vh-panel" onSubmit={apply}><h3>Participar como {trackLabel}</h3>
+            <p>Inscreva seu perfil para fazer parte da comunidade V-WORK. Esta inscrição não é uma candidatura a uma vaga.</p><input type="hidden" name="track" value={track}/>
+            <label>Nome<input name="name" required maxLength={120} autoComplete="name"/></label><label>E-mail de contato<input name="email" type="email" required maxLength={254} autoComplete="email"/></label>
+            <label>Competências<input name="skills" maxLength={600} placeholder="Ex. Kaizen, gestão de portfólio"/></label><label>Perfil ou portfólio<input name="portfolio" type="url" placeholder="https://" required maxLength={1000}/></label>
+            <label className="vh-check"><input type="checkbox" required name="consent" value="yes"/>Autorizo a V-WORK a avaliar meu perfil e entrar em contato sobre a comunidade.</label>
+            <button disabled={sending}>{sending ? 'Enviando…' : 'Enviar inscrição'}</button><p role="status">{status}</p></form>
+        </div>
+        <Directory key={track} track={track} label={trackLabel}/>
+      </section>
+
+      <Jobs hidden={view !== 'radar'} onAnalyze={analyze}/>
+      <Studio hidden={view !== 'estudio'} anthropic={anthropic} openai={openai} job={job} setJob={setJob} jobSource={jobSource}/>
+      <Settings hidden={view !== 'configuracoes'} anthropic={anthropic} openai={openai}/>
+    </main>
+
+    <Manual open={manualOpen} onClose={() => setManualOpen(false)}/>
+  </div>
 }

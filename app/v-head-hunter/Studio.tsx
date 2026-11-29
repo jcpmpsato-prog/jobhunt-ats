@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { smartAnalyze } from '../../lib/analyzer'
 import { extractText } from '../../lib/fileExtraction'
+import type { StoredSecret } from './useStoredSecret'
 
 const tasks = ['Aderência e palavras-chave', 'Preparação para entrevista', 'Revisão da entrevista', 'Resposta ao recrutador', 'Triangulação: LinkedIn × currículo × vaga']
 const instructions = [
@@ -11,43 +12,59 @@ const instructions = [
   'Redija uma resposta à mensagem recebida, respeitando a intenção informada. Use campos entre colchetes para disponibilidade, salário ou outros dados desconhecidos.',
   'Compare o perfil do LinkedIn, o currículo e a vaga. Organize a análise por requisitos e evidências, mostrando convergências, divergências de cargos, datas ou competências, pontos do currículo ausentes no LinkedIn, pontos do LinkedIn ausentes no currículo e lacunas para validar. Indique a fonte de cada afirmação. Não presuma que um perfil público foi acessado: analise somente o conteúdo fornecido.',
 ]
-export default function Studio() {
+interface StudioProps {
+  hidden: boolean
+  anthropic: StoredSecret
+  openai: StoredSecret
+  job: string
+  setJob: (text: string) => void
+  jobSource: { title: string; url: string } | null
+}
+export default function Studio({ hidden, anthropic, openai, job, setJob, jobSource }: StudioProps) {
   const [selected, setSelected] = useState([0,1])
   const [cv,setCv] = useState('')
-  const [job,setJob] = useState('')
   const [transcript,setTranscript] = useState('')
   const [message,setMessage] = useState('')
   const [intent,setIntent] = useState('')
   const [linkedin,setLinkedin] = useState('')
-  const [key,setKey] = useState('')
-  const [audioKey,setAudioKey] = useState('')
+  const [localFit,setLocalFit] = useState(false)
+  const [keyRejected,setKeyRejected] = useState(false)
   const [recording,setRecording] = useState<File|null>(null)
   const [audioUrl,setAudioUrl] = useState('')
   const [busy,setBusy] = useState(false)
   const [status,setStatus] = useState('')
   const [report,setReport] = useState('')
+  const key = anthropic.value
+  const audioKey = openai.value
+  const needsKey = selected.some(i=>i!==0)
+  const missingKey = anthropic.ready && needsKey && !key
+  const sendsToAnthropic = needsKey || (selected.includes(0) && Boolean(key) && !localFit)
+  useEffect(()=>{ setKeyRejected(false) },[key,audioKey])
   useEffect(()=>{ if(!recording){setAudioUrl('');return} const url=URL.createObjectURL(recording);setAudioUrl(url);return ()=>URL.revokeObjectURL(url) },[recording])
   async function transcribe() {
-    if(!recording || !audioKey.trim()) return
-    setBusy(true);setStatus('Transcrevendo…')
+    if(!recording || !audioKey) return
+    setBusy(true);setStatus('Transcrevendo…');setKeyRejected(false)
     try {
       if(recording.size > 25_000_000) throw new Error('Divida a gravação em arquivos de até 25 MB.')
       const data = new FormData()
       data.append('model','gpt-4o-transcribe');data.append('file',recording)
-      const res = await fetch('https://api.openai.com/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+audioKey.trim()},body:data})
+      const res = await fetch('https://api.openai.com/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+audioKey},body:data})
+      if(res.status===401){setKeyRejected(true);throw new Error('A OpenAI recusou a chave salva (401). Troque a chave em Configurações ou cole uma transcrição abaixo.')}
       if(!res.ok) throw new Error('Falha na transcrição ('+res.status+'). Você pode colar uma transcrição abaixo.')
       const result = await res.json()
       setTranscript(result.text);setStatus('Confira a transcrição antes da revisão.')
     } catch(e){setStatus((e as Error).message)} finally {setBusy(false)}
   }
   async function generate() {
+    if (needsKey && !key) { setStatus('Salve sua chave Anthropic em Configurações para gerar os módulos marcados.'); return }
     setBusy(true)
     setReport('')
+    setKeyRejected(false)
     const completed: string[] = []
     try {
       for (const index of selected) {
-        setStatus(`Gerando módulo ${index + 1} de ${selected.length}: ${tasks[index]}…`)
-        if (index === 0 && !key.trim()) {
+        setStatus(`Gerando módulo ${completed.length + 1} de ${selected.length}: ${tasks[index]}…`)
+        if (index === 0 && (!key || localFit)) {
           const result = smartAnalyze(cv, job, 'pt')
           completed.push([
             tasks[index],
@@ -80,7 +97,7 @@ export default function Studio() {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
-                'x-api-key': key.trim(),
+                'x-api-key': key,
                 'anthropic-version': '2023-06-01',
                 'anthropic-dangerous-direct-browser-access': 'true',
               },
@@ -90,6 +107,10 @@ export default function Studio() {
                 messages,
               }),
             })
+            if (res.status === 401) {
+              setKeyRejected(true)
+              throw new Error('A Anthropic recusou a chave salva (401). Troque a chave em Configurações. Os módulos anteriores continuam no relatório.')
+            }
             if (!res.ok) throw new Error(`Falha no módulo “${tasks[index]}” (${res.status}). Os módulos anteriores continuam no relatório.`)
             const result = await res.json()
             const part = result.content.filter((block: { type: string }) => block.type === 'text').map((block: { text: string }) => block.text).join('\n')
@@ -136,21 +157,25 @@ export default function Studio() {
       }
     }catch{setStatus('Falha ao exportar. O relatório continua disponível na tela.')}
   }
-  return <section id="estudio" className="vh-section"><p className="vh-kicker">CANDIDATURAS</p><h2>Estúdio de entrevistas.</h2>
-    <p>Selecione os módulos. O relatório é gerado em etapas técnicas para suportar análises extensas sem reduzir o nível de detalhe; se uma etapa falhar, as partes concluídas permanecem disponíveis.</p>
+  return <section className="vh-section" hidden={hidden}><p className="vh-kicker">CANDIDATURAS</p><h2>Estúdio de entrevistas.</h2>
+    <p className="vh-lead">Selecione os módulos. O relatório é gerado em etapas técnicas para suportar análises extensas sem reduzir o nível de detalhe; se uma etapa falhar, as partes concluídas permanecem disponíveis.</p>
     <form onSubmit={e=>{e.preventDefault();generate()}}><fieldset disabled={busy} className="vh-panel"><legend>Módulos do relatório</legend>
     {tasks.map((task,i)=><label key={task} className="vh-check"><input type="checkbox" checked={selected.includes(i)} onChange={e=>setSelected(e.target.checked?[...selected,i]:selected.filter(n=>n!==i))}/>{task}</label>)}
     <div className="vh-grid"><div><label>Importar currículo<input type="file" accept=".pdf,.docx,.txt" onChange={async e=>{
       const file=e.target.files?.[0];if(!file)return;setBusy(true);setStatus('Lendo currículo…');setCv('')
       try{let notice='';setCv(await extractText(file,({unreadablePages,ocrPages})=>{notice=[ocrPages.length?'OCR nas páginas '+ocrPages.join(', '):'',unreadablePages.length?'Confira páginas sem texto: '+unreadablePages.join(', '):''].filter(Boolean).join('. ')}));setStatus(notice)}catch(e){setStatus((e as Error).message)}finally{setBusy(false)}
     }}/></label><label>Currículo revisado<textarea required value={cv} onChange={e=>setCv(e.target.value)}/></label></div>
-    <label>Descrição completa da vaga<textarea required value={job} onChange={e=>setJob(e.target.value)}/></label></div>
+    <div><label>Descrição completa da vaga<textarea required value={job} onChange={e=>setJob(e.target.value)}/></label>
+    {jobSource&&<p className="vh-hint">Vaga trazida do Radar: {jobSource.title}. {!job.trim()&&'Ela veio sem descrição completa; abra o anúncio e cole o texto acima. '}<a href={jobSource.url} target="_blank" rel="noreferrer">Ver anúncio ↗</a></p>}</div></div>
     {selected.includes(2)&&<><label>Gravação autorizada · até 25 MB<input type="file" accept="audio/*,video/mp4,video/webm" onChange={e=>{setRecording(e.target.files?.[0]||null);setTranscript('')}}/></label>
-    {audioUrl && <><audio controls src={audioUrl}/><label>Chave OpenAI para transcrever<input type="password" value={audioKey} onChange={e=>setAudioKey(e.target.value)}/></label><button type="button" disabled={!audioKey.trim()} onClick={transcribe}>Enviar à OpenAI e transcrever</button></>}
+    {audioUrl && <><audio controls src={audioUrl}/>{audioKey
+      ? <button type="button" onClick={transcribe}>Enviar à OpenAI e transcrever</button>
+      : openai.ready && <p className="vh-notice">Para transcrever a gravação, <a href="#configuracoes">salve sua chave OpenAI em Configurações</a>. Você também pode colar a transcrição abaixo.</p>}</>}
     <label>Transcrição revisada<textarea required value={transcript} onChange={e=>setTranscript(e.target.value)}/></label></>}
     {selected.includes(3)&&<><label>Mensagem recebida<textarea required value={message} onChange={e=>setMessage(e.target.value)}/></label><label>O que deseja responder?<input required value={intent} onChange={e=>setIntent(e.target.value)} placeholder="Ex. confirmar interesse e perguntar sobre o modelo híbrido"/></label></>}
     {selected.includes(4)&&<label>Conteúdo do perfil do LinkedIn<textarea required value={linkedin} onChange={e=>setLinkedin(e.target.value)} placeholder="Cole as seções relevantes do seu perfil: título, sobre, experiências, competências e formação. Você também pode incluir o link como referência."/><small>O módulo analisa o conteúdo colado. Um link sozinho pode não dar acesso ao perfil, especialmente quando o LinkedIn exige login.</small></label>}
-    <label>Chave Anthropic {selected.some(i=>i!==0)?'para os módulos selecionados':'(opcional para aderência local)'}<input required={selected.some(i=>i!==0)} type="password" value={key} onChange={e=>setKey(e.target.value)}/></label>
-    <button disabled={!selected.length}>{key || selected.some(i=>i!==0)?'Enviar à Anthropic e gerar relatório':'Gerar análise local'}</button></fieldset></form>
-    <p role="status">{status}</p>{report&&<article className="vh-panel"><h3>Relatório da candidatura</h3><pre>{report}</pre><div className="vh-actions"><button onClick={()=>download('pdf')}>Baixar PDF</button><button onClick={()=>download('docx')}>Baixar Word</button></div></article>}</section>
+    {key&&selected.includes(0)&&<label className="vh-check"><input type="checkbox" checked={localFit} onChange={e=>setLocalFit(e.target.checked)}/>Calcular a aderência localmente, sem enviar à Anthropic</label>}
+    {missingKey&&<p className="vh-notice">Os módulos marcados usam a Anthropic. <a href="#configuracoes">Salve sua chave em Configurações</a> uma única vez; ela fica guardada neste navegador e não será pedida de novo.</p>}
+    <button disabled={!selected.length||missingKey}>{sendsToAnthropic?'Enviar à Anthropic e gerar relatório':'Gerar análise local'}</button></fieldset></form>
+    <p role="status">{status}{keyRejected&&<> <a href="#configuracoes">Abrir Configurações</a></>}</p>{report&&<article className="vh-panel" style={{marginTop:16}}><h3>Relatório da candidatura</h3><pre>{report}</pre><div className="vh-actions"><button onClick={()=>download('pdf')}>Baixar PDF</button><button onClick={()=>download('docx')}>Baixar Word</button></div></article>}</section>
 }

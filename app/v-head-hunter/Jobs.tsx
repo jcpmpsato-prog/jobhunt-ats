@@ -2,11 +2,12 @@
 import { useState } from 'react'
 
 interface Job { title: string; company: string; url: string; description: string; location: string; source: string }
+export interface PickedJob { title: string; url: string; description: string }
 function plain(html: string) {
   const document = new DOMParser().parseFromString(html.replace(/<\/(p|li|div|h[1-6])>|<br\s*\/?>/gi, '\n'), 'text/html')
   return document.body.textContent?.trim() || ''
 }
-export default function Jobs() {
+export default function Jobs({ hidden, onAnalyze }: { hidden: boolean; onAnalyze: (job: PickedJob) => void }) {
   const [query, setQuery] = useState('Delivery Manager')
   const [jobs, setJobs] = useState<Job[]>([])
   const [message, setMessage] = useState('')
@@ -30,7 +31,7 @@ export default function Jobs() {
     } catch { setMessage('Fonte indisponível. Você também pode abrir a busca no LinkedIn ou Indeed.') }
     finally { setBusy(false) }
   }
-  return <section id="radar" className="vh-section"><p className="vh-kicker">OPORTUNIDADES</p><h2>Radar de vagas.</h2>
+  return <section className="vh-section" hidden={hidden}><p className="vh-kicker">OPORTUNIDADES</p><h2>Radar de vagas.</h2>
     <form className="vh-row" onSubmit={e=>{e.preventDefault();search()}}><label>Cargo ou competência<input value={query} maxLength={120} onChange={e=>setQuery(e.target.value)}/></label><button disabled={busy || !query.trim()}>Buscar na Remotive</button></form>
     <div className="vh-actions"><a target="_blank" rel="noreferrer" href={'https://www.linkedin.com/jobs/search/?location=Brasil&keywords='+encodeURIComponent(query)}>LinkedIn ↗</a><a target="_blank" rel="noreferrer" href={'https://br.indeed.com/jobs?q='+encodeURIComponent(query)}>Indeed ↗</a>
     <label>Importar relatório JSON do Head Hunter Diário<input type="file" accept=".json" disabled={busy} onChange={async e=>{
@@ -49,6 +50,6 @@ export default function Jobs() {
       <pre>{'{ "vagas": [{ "cargo": "Gerente de Projetos", "empresa": "Empresa", "local": "São Paulo", "link": "https://...", "descricao_completa": "..." }] }'}</pre>
     </details><p role="status">{message}</p>
     {jobs.map(job=><article className="vh-result" key={job.url}><div><small>{job.source} · {job.location}</small><h3>{job.title}</h3><p>{job.company}</p></div><div className="vh-actions"><a href={job.url} target="_blank" rel="noreferrer">Ver anúncio ↗</a>
-    <button onClick={()=>{try {sessionStorage.setItem('vh-selected-job',JSON.stringify({url:job.url, description:job.description ? job.title+'\n'+plain(job.description) : ''}));location.assign('/')} catch {setMessage('Não foi possível transferir a vaga. Abra o anúncio e copie a descrição.')}}}>Analisar com meu CV</button></div></article>)}
+    <button onClick={()=>onAnalyze({title:job.title, url:job.url, description:job.description ? job.title+'\n'+plain(job.description) : ''})}>Analisar com meu CV</button></div></article>)}
   </section>
 }
