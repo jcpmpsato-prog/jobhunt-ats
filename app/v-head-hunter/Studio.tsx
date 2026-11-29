@@ -49,14 +49,14 @@ export default function Studio({ hidden, anthropic, openai, job, setJob, jobSour
       const data = new FormData()
       data.append('model','gpt-4o-transcribe');data.append('file',recording)
       const res = await fetch('https://api.openai.com/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+audioKey},body:data})
-      if(res.status===401){setKeyRejected(true);throw new Error('A OpenAI recusou a chave salva (401). Troque a chave em Configurações ou cole uma transcrição abaixo.')}
+      if(res.status===401){setKeyRejected(true);throw new Error('A OpenAI recusou a chave salva (401). Troque a chave na área do responsável ou cole uma transcrição abaixo.')}
       if(!res.ok) throw new Error('Falha na transcrição ('+res.status+'). Você pode colar uma transcrição abaixo.')
       const result = await res.json()
       setTranscript(result.text);setStatus('Confira a transcrição antes da revisão.')
     } catch(e){setStatus((e as Error).message)} finally {setBusy(false)}
   }
   async function generate() {
-    if (needsKey && !key) { setStatus('Salve sua chave Anthropic em Configurações para gerar os módulos marcados.'); return }
+    if (needsKey && !key) { setStatus('Os módulos marcados não estão disponíveis neste navegador.'); return }
     setBusy(true)
     setReport('')
     setKeyRejected(false)
@@ -109,7 +109,7 @@ export default function Studio({ hidden, anthropic, openai, job, setJob, jobSour
             })
             if (res.status === 401) {
               setKeyRejected(true)
-              throw new Error('A Anthropic recusou a chave salva (401). Troque a chave em Configurações. Os módulos anteriores continuam no relatório.')
+              throw new Error('A Anthropic recusou a chave salva (401). Troque a chave na área do responsável. Os módulos anteriores continuam no relatório.')
             }
             if (!res.ok) throw new Error(`Falha no módulo “${tasks[index]}” (${res.status}). Os módulos anteriores continuam no relatório.`)
             const result = await res.json()
@@ -170,12 +170,12 @@ export default function Studio({ hidden, anthropic, openai, job, setJob, jobSour
     {selected.includes(2)&&<><label>Gravação autorizada · até 25 MB<input type="file" accept="audio/*,video/mp4,video/webm" onChange={e=>{setRecording(e.target.files?.[0]||null);setTranscript('')}}/></label>
     {audioUrl && <><audio controls src={audioUrl}/>{audioKey
       ? <button type="button" onClick={transcribe}>Enviar à OpenAI e transcrever</button>
-      : openai.ready && <p className="vh-notice">Para transcrever a gravação, <a href="#configuracoes">salve sua chave OpenAI em Configurações</a>. Você também pode colar a transcrição abaixo.</p>}</>}
+      : openai.ready && <p className="vh-notice">A transcrição automática não está disponível neste navegador. Cole a transcrição abaixo.</p>}</>}
     <label>Transcrição revisada<textarea required value={transcript} onChange={e=>setTranscript(e.target.value)}/></label></>}
     {selected.includes(3)&&<><label>Mensagem recebida<textarea required value={message} onChange={e=>setMessage(e.target.value)}/></label><label>O que deseja responder?<input required value={intent} onChange={e=>setIntent(e.target.value)} placeholder="Ex. confirmar interesse e perguntar sobre o modelo híbrido"/></label></>}
     {selected.includes(4)&&<label>Conteúdo do perfil do LinkedIn<textarea required value={linkedin} onChange={e=>setLinkedin(e.target.value)} placeholder="Cole as seções relevantes do seu perfil: título, sobre, experiências, competências e formação. Você também pode incluir o link como referência."/><small>O módulo analisa o conteúdo colado. Um link sozinho pode não dar acesso ao perfil, especialmente quando o LinkedIn exige login.</small></label>}
     {key&&selected.includes(0)&&<label className="vh-check"><input type="checkbox" checked={localFit} onChange={e=>setLocalFit(e.target.checked)}/>Calcular a aderência localmente, sem enviar à Anthropic</label>}
-    {missingKey&&<p className="vh-notice">Os módulos marcados usam a Anthropic. <a href="#configuracoes">Salve sua chave em Configurações</a> uma única vez; ela fica guardada neste navegador e não será pedida de novo.</p>}
+    {missingKey&&<p className="vh-notice">Neste navegador está disponível apenas “Aderência e palavras-chave”, calculada localmente. Desmarque os demais módulos para gerar a análise.</p>}
     <button disabled={!selected.length||missingKey}>{sendsToAnthropic?'Enviar à Anthropic e gerar relatório':'Gerar análise local'}</button></fieldset></form>
-    <p role="status">{status}{keyRejected&&<> <a href="#configuracoes">Abrir Configurações</a></>}</p>{report&&<article className="vh-panel" style={{marginTop:16}}><h3>Relatório da candidatura</h3><pre>{report}</pre><div className="vh-actions"><button onClick={()=>download('pdf')}>Baixar PDF</button><button onClick={()=>download('docx')}>Baixar Word</button></div></article>}</section>
+    <p role="status">{status}{keyRejected&&<> <a href="#configuracoes">Abrir a área do responsável</a></>}</p>{report&&<article className="vh-panel" style={{marginTop:16}}><h3>Relatório da candidatura</h3><pre>{report}</pre><div className="vh-actions"><button onClick={()=>download('pdf')}>Baixar PDF</button><button onClick={()=>download('docx')}>Baixar Word</button></div></article>}</section>
 }

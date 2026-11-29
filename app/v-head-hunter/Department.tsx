@@ -28,15 +28,17 @@ const views = [
   { id: 'comunidade', label: 'Comunidade', hint: 'Especialidades, busca e inscrição' },
   { id: 'radar', label: 'Radar de vagas', hint: 'Remotive, LinkedIn e Indeed' },
   { id: 'estudio', label: 'Estúdio de entrevistas', hint: 'Aderência, preparação e relatórios' },
-  { id: 'configuracoes', label: 'Configurações', hint: 'Chaves de API' },
 ] as const
 type View = (typeof views)[number]['id']
 const manualHashes = ['manual', 'ajuda']
+// Área do responsável pelo site: não aparece no menu; abre pelo controle discreto no rodapé ou por este endereço.
+const ownerHash = 'configuracoes'
 const siteTitle = 'V-Head Hunter | Departamento de Profissionais · V-WORK'
 
 export default function Department() {
   const [view, setView] = useState<View>('inicio')
   const [manualOpen, setManualOpen] = useState(false)
+  const [ownerOpen, setOwnerOpen] = useState(false)
   const [track, setTrack] = useState<Track>('Thinkers')
   const [term, setTerm] = useState('')
   const [status, setStatus] = useState('')
@@ -47,6 +49,7 @@ export default function Department() {
   const openai = useStoredSecret(OPENAI_KEY)
   const main = useRef<HTMLElement>(null)
   const menu = useRef<HTMLElement>(null)
+  const owner = useRef<HTMLDivElement>(null)
   const firstView = useRef(true)
 
   useEffect(() => {
@@ -54,6 +57,7 @@ export default function Department() {
       let id = ''
       try { id = decodeURIComponent(window.location.hash.slice(1)) } catch { /* endereço malformado: cai no início */ }
       if (manualHashes.includes(id)) { setManualOpen(true); return }
+      if (id === ownerHash) { setOwnerOpen(true); return }
       setView(views.some(item => item.id === id) ? (id as View) : 'inicio')
     }
     sync()
@@ -68,6 +72,8 @@ export default function Department() {
     main.current?.focus({ preventScroll: true })
     menu.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [view])
+
+  useEffect(() => { if (ownerOpen) owner.current?.scrollIntoView({ block: 'nearest' }) }, [ownerOpen])
 
   async function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -93,14 +99,13 @@ export default function Department() {
 
   const keywords = [tracks[track].terms, term.trim()].filter(Boolean).join(' ')
   const trackLabel = tracks[track].label || track
-  const keyHint = !anthropic.ready ? 'Chaves de API' : anthropic.value ? 'Chave Anthropic salva' : 'Chave Anthropic pendente'
 
   return <div className="vh vh-shell">
     <aside className="vh-side">
       <div className="vh-side-head"><a href="#inicio" className="vh-brand">V<span>／</span>WORK</a><p>V-Head Hunter</p></div>
       <nav className="vh-menu" aria-label="Atividades" ref={menu}>
-        {views.map(item => <a key={item.id} href={'#' + item.id} aria-current={view === item.id ? 'page' : undefined} className={item.id === 'configuracoes' ? 'vh-menu-last' : undefined}>
-          <strong>{item.label}</strong><span>{item.id === 'configuracoes' ? keyHint : item.hint}</span></a>)}
+        {views.map(item => <a key={item.id} href={'#' + item.id} aria-current={view === item.id ? 'page' : undefined}>
+          <strong>{item.label}</strong><span>{item.hint}</span></a>)}
         <button type="button" aria-haspopup="dialog" onClick={() => setManualOpen(true)}><strong>Manual</strong><span>Guia de uso, passo a passo</span></button>
       </nav>
       <p className="vh-side-foot">V-WORK &nbsp;/&nbsp; Departamento de Profissionais</p>
@@ -136,7 +141,10 @@ export default function Department() {
 
       <Jobs hidden={view !== 'radar'} onAnalyze={analyze}/>
       <Studio hidden={view !== 'estudio'} anthropic={anthropic} openai={openai} job={job} setJob={setJob} jobSource={jobSource}/>
-      <Settings hidden={view !== 'configuracoes'} anthropic={anthropic} openai={openai}/>
+      <footer className="vh-foot">
+        <button type="button" className="vh-owner-toggle" aria-label="Área do responsável pelo site" aria-expanded={ownerOpen} onClick={() => setOwnerOpen(open => !open)}/>
+        <div ref={owner}><Settings hidden={!ownerOpen} anthropic={anthropic} openai={openai} onClose={() => setOwnerOpen(false)}/></div>
+      </footer>
     </main>
 
     <Manual open={manualOpen} onClose={() => setManualOpen(false)}/>

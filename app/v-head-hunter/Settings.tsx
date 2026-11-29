@@ -57,21 +57,19 @@ function KeyCard({ title, purpose, prefix, secret }: KeyCardProps) {
   </div>
 }
 
-export default function Settings({ hidden, anthropic, openai }: { hidden: boolean; anthropic: StoredSecret; openai: StoredSecret }) {
-  return <section className="vh-section" hidden={hidden}>
-    <p className="vh-kicker">CONFIGURAÇÕES</p>
-    <h2>Chaves de API.</h2>
-    <p className="vh-lead">Salve cada chave uma única vez. Ela fica guardada neste navegador e o Estúdio passa a usá-la sem pedir de novo.</p>
+export default function Settings({ hidden, anthropic, openai, onClose }: { hidden: boolean; anthropic: StoredSecret; openai: StoredSecret; onClose: () => void }) {
+  return <section className="vh-owner" hidden={hidden} aria-label="Área do responsável pelo site">
+    <div className="vh-owner-head"><h3>Área do responsável pelo site</h3><button type="button" className="vh-ghost" onClick={onClose}>Ocultar</button></div>
+    <p className="vh-lead">Salve cada chave uma única vez. Ela fica guardada somente neste navegador; o Estúdio passa a usá-la sem exibir nem pedir de novo. Visitantes não veem esta área nem têm acesso às chaves.</p>
     <div className="vh-grid">
       <KeyCard title="Chave Anthropic" prefix="sk-ant-" secret={anthropic}
         purpose="Gera os relatórios do Estúdio de entrevistas. Sem ela, apenas a aderência por regras locais fica disponível." />
       <KeyCard title="Chave OpenAI" prefix="sk-" secret={openai}
         purpose="Opcional. Transcreve gravações de entrevista. Você também pode colar a transcrição pronta no Estúdio." />
     </div>
-    {anthropic.value && <div className="vh-actions"><a href="#estudio">Ir para o Estúdio de entrevistas</a></div>}
-    <details className="vh-help" style={{ marginTop: 28 }}>
+    <details className="vh-help" style={{ marginTop: 20 }}>
       <summary>Onde as chaves ficam guardadas?</summary>
-      <p>No armazenamento local deste navegador, neste dispositivo. Elas não são enviadas aos servidores da V-WORK: seguem direto para a Anthropic ou a OpenAI somente quando você gera um relatório ou transcreve uma gravação. Em outro navegador ou dispositivo, salve as chaves uma vez lá também. Em computador compartilhado, remova as chaves ao terminar. Limpar os dados de navegação deste site também as apaga.</p>
+      <p>No armazenamento local deste navegador, neste dispositivo. Elas não são enviadas aos servidores da V-WORK: seguem direto para a Anthropic ou a OpenAI somente quando você gera um relatório ou transcreve uma gravação. Quem abre o site em outro navegador não recebe as suas chaves. Em outro dispositivo seu, salve-as uma vez lá também. Em computador compartilhado, remova as chaves ao terminar. Limpar os dados de navegação deste site também as apaga.</p>
     </details>
   </section>
 }

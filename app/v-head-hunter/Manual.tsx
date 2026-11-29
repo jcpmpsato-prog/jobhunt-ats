@@ -6,7 +6,7 @@ const chapters = [
   ['comunidade', 'Comunidade'],
   ['radar', 'Radar de vagas'],
   ['estudio', 'Estúdio de entrevistas'],
-  ['chaves', 'Chaves e privacidade'],
+  ['chaves', 'Privacidade'],
   ['problemas', 'Problemas comuns'],
 ] as const
 
@@ -40,12 +40,11 @@ export default function Manual({ open, onClose }: { open: boolean; onClose: () =
       <section id="manual-primeiros-passos">
         <h3>Primeiros passos</h3>
         <ol>
-          <li>Abra <a href="#configuracoes" onClick={onClose}>Configurações</a> e salve sua chave Anthropic. Isso é feito uma única vez em cada navegador.</li>
           <li>No <a href="#radar" onClick={onClose}>Radar de vagas</a>, encontre uma oportunidade e clique em “Analisar com meu CV”. Se já tiver a descrição da vaga, vá direto ao Estúdio.</li>
           <li>No <a href="#estudio" onClick={onClose}>Estúdio de entrevistas</a>, envie seu currículo, escolha os módulos e gere o relatório.</li>
           <li>Baixe o relatório em PDF ou Word.</li>
         </ol>
-        <p>Sem chave salva, o Estúdio ainda calcula a aderência por regras locais, sem enviar nada para fora do seu navegador.</p>
+        <p>A aderência por regras locais funciona em qualquer navegador, sem enviar nada para fora dele. Os demais módulos dependem da configuração feita pelo responsável pelo site e só funcionam no navegador em que ele a fez.</p>
       </section>
 
       <section id="manual-comunidade">
@@ -88,11 +87,11 @@ export default function Manual({ open, onClose }: { open: boolean; onClose: () =
         </ol>
         <dl>
           <dt>Aderência e palavras-chave</dt>
-          <dd>Nota de 0 a 100, requisitos obrigatórios e desejáveis e as evidências do seu currículo. Com a chave salva, marque “Calcular a aderência localmente” se preferir não enviar nada à Anthropic neste módulo.</dd>
+          <dd>Nota de 0 a 100, requisitos obrigatórios e desejáveis e as evidências do seu currículo. Onde os relatórios com IA estão ativos, marque “Calcular a aderência localmente” se preferir não enviar nada à Anthropic neste módulo.</dd>
           <dt>Preparação para entrevista</dt>
           <dd>Perguntas prováveis sobre a vaga e roteiros STAR baseados em fatos do seu currículo, com indicação dos resultados que você ainda precisa preencher.</dd>
           <dt>Revisão da entrevista</dt>
-          <dd>Analisa a sua fala em uma entrevista já realizada. Envie uma gravação autorizada de até 25 MB para transcrever, o que requer a chave OpenAI, ou cole a transcrição. Confira a transcrição antes de gerar.</dd>
+          <dd>Analisa a sua fala em uma entrevista já realizada. Cole a transcrição ou, onde a transcrição automática estiver ativa, envie uma gravação autorizada de até 25 MB. Confira a transcrição antes de gerar.</dd>
           <dt>Resposta ao recrutador</dt>
           <dd>Cole a mensagem recebida e diga o que deseja responder. Dados que o sistema não conhece, como disponibilidade ou salário, aparecem entre colchetes para você completar.</dd>
           <dt>Triangulação: LinkedIn × currículo × vaga</dt>
@@ -102,25 +101,21 @@ export default function Manual({ open, onClose }: { open: boolean; onClose: () =
       </section>
 
       <section id="manual-chaves">
-        <h3>Chaves e privacidade</h3>
-        <p>As chaves Anthropic e OpenAI são salvas em <a href="#configuracoes" onClick={onClose}>Configurações</a> e ficam guardadas somente neste navegador. O Estúdio as usa sem exibi-las nem pedir de novo. Lá você também pode trocar ou remover cada chave.</p>
+        <h3>Privacidade</h3>
+        <p>O site não pede chaves de API a quem o utiliza. As chaves são configuradas pelo responsável pelo site, ficam guardadas somente no navegador dele e não são exibidas nem compartilhadas com visitantes.</p>
         <dl>
           <dt>O que sai do seu navegador</dt>
           <dd>Ao gerar um relatório com a Anthropic: o currículo, a vaga e os campos dos módulos marcados. Ao transcrever: a gravação, enviada à OpenAI. Ao se inscrever na comunidade: os dados do formulário, enviados à V-WORK.</dd>
-          <dt>Outro navegador ou dispositivo</dt>
-          <dd>As chaves não acompanham você. Salve-as uma vez em cada navegador que usar.</dd>
-          <dt>Computador compartilhado</dt>
-          <dd>Remova as chaves em Configurações ao terminar.</dd>
         </dl>
       </section>
 
       <section id="manual-problemas">
         <h3>Problemas comuns</h3>
         <dl>
-          <dt>O Estúdio pede para salvar a chave de novo</dt>
-          <dd>Você está em outro navegador, em uma janela anônima, ou os dados deste site foram apagados. Salve a chave novamente em Configurações.</dd>
+          <dt>O Estúdio avisa que só a aderência está disponível</dt>
+          <dd>Os relatórios com IA não estão ativos neste navegador. Desmarque os demais módulos para gerar a aderência local, ou fale com o responsável pelo site.</dd>
           <dt>“A Anthropic recusou a chave salva (401)”</dt>
-          <dd>A chave está incorreta ou foi revogada. Use “Trocar chave” em Configurações.</dd>
+          <dd>A chave configurada está incorreta ou foi revogada. O responsável pelo site precisa trocá-la.</dd>
           <dt>“Falha no módulo” com código 429 ou 529</dt>
           <dd>Limite de uso atingido ou serviço sobrecarregado. Aguarde alguns minutos e gere de novo; os módulos concluídos permanecem no relatório.</dd>
           <dt>O texto do currículo saiu embaralhado ou incompleto</dt>
