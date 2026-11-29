@@ -2,6 +2,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Jobs, { type PickedJob } from './Jobs'
 import Studio from './Studio'
+import Ranking from './Ranking'
+import Audio from './Audio'
+import ReverseJD from './ReverseJD'
 import Directory from './Directory'
 import Settings from './Settings'
 import Manual from './Manual'
@@ -27,7 +30,10 @@ const views = [
   { id: 'inicio', label: 'Início', hint: 'Visão geral do departamento' },
   { id: 'comunidade', label: 'Comunidade', hint: 'Especialidades, busca e inscrição' },
   { id: 'radar', label: 'Radar de vagas', hint: 'Remotive, LinkedIn e Indeed' },
-  { id: 'estudio', label: 'Estúdio de entrevistas', hint: 'Aderência, preparação e relatórios' },
+  { id: 'engenharia', label: 'Engenharia reversa da vaga', hint: 'Pesos ATS, dor do gestor e scorecard' },
+  { id: 'ranking', label: 'Ranking CV × JD', hint: 'Aderência, termos e pontos de atenção' },
+  { id: 'estudio', label: 'Estúdio de entrevistas', hint: 'Preparação e revisão' },
+  { id: 'audios', label: 'Áudios e transcrições', hint: 'Análise de entrevistas gravadas' },
 ] as const
 type View = (typeof views)[number]['id']
 const manualHashes = ['manual', 'ajuda']
@@ -44,6 +50,8 @@ export default function Department() {
   const [status, setStatus] = useState('')
   const [sending, setSending] = useState(false)
   const [job, setJob] = useState('')
+  const [cv, setCv] = useState('')
+  const [transcript, setTranscript] = useState('')
   const [jobSource, setJobSource] = useState<{ title: string; url: string } | null>(null)
   const anthropic = useStoredSecret(ANTHROPIC_KEY)
   const openai = useStoredSecret(OPENAI_KEY)
@@ -94,7 +102,7 @@ export default function Department() {
   function analyze(picked: PickedJob) {
     setJob(picked.description)
     setJobSource({ title: picked.title, url: picked.url })
-    window.location.hash = 'estudio'
+    window.location.hash = 'ranking'
   }
 
   const keywords = [tracks[track].terms, term.trim()].filter(Boolean).join(' ')
@@ -116,7 +124,7 @@ export default function Department() {
         <div><p className="vh-kicker">V-WORK TOWER &nbsp; / &nbsp; DEPARTAMENTO DE PROFISSIONAIS</p>
           <h1>V-Head<br/><em>Hunter.</em></h1>
           <p className="vh-intro">Encontre sua próxima oportunidade ou traga sua experiência para a comunidade de profissionais da V-WORK.</p>
-          <div className="vh-actions"><a className="vh-primary" href="#comunidade">Conhecer a comunidade</a><a href="#radar">Buscar vagas</a><a href="#estudio">Preparar candidatura</a></div></div>
+          <div className="vh-actions"><a className="vh-primary" href="#comunidade">Conhecer a comunidade</a><a href="#radar">Buscar vagas</a><a href="#engenharia">Analisar uma vaga</a></div></div>
         <div className="vh-art" aria-hidden="true"><div>V</div></div>
       </section>
 
@@ -140,7 +148,10 @@ export default function Department() {
       </section>
 
       <Jobs hidden={view !== 'radar'} onAnalyze={analyze}/>
-      <Studio hidden={view !== 'estudio'} anthropic={anthropic} openai={openai} job={job} setJob={setJob} jobSource={jobSource}/>
+      <ReverseJD hidden={view !== 'engenharia'} anthropic={anthropic} job={job} setJob={setJob} jobSource={jobSource}/>
+      <Ranking hidden={view !== 'ranking'} anthropic={anthropic} cv={cv} setCv={setCv} job={job} setJob={setJob} jobSource={jobSource}/>
+      <Studio hidden={view !== 'estudio'} anthropic={anthropic} cv={cv} setCv={setCv} job={job} setJob={setJob} jobSource={jobSource} transcript={transcript} setTranscript={setTranscript}/>
+      <Audio hidden={view !== 'audios'} anthropic={anthropic} openai={openai} job={job} setJob={setJob} jobSource={jobSource} transcript={transcript} setTranscript={setTranscript}/>
       <footer className="vh-foot">
         <button type="button" className="vh-owner-toggle" aria-label="Área do responsável pelo site" aria-expanded={ownerOpen} onClick={() => setOwnerOpen(open => !open)}/>
         <div ref={owner}><Settings hidden={!ownerOpen} anthropic={anthropic} openai={openai} onClose={() => setOwnerOpen(false)}/></div>
