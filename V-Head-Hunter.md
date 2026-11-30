@@ -10,6 +10,17 @@ O radar usa Remotive por demanda e importa o JSON do Head Hunter Diário, com a 
 
 A página é dividida em telas (Início, Comunidade, Radar de vagas, Engenharia reversa da vaga, Ranking CV × JD, Estúdio de entrevistas e Áudios e transcrições), abertas pelo menu lateral esquerdo; o endereço acompanha a tela (`#radar`, `#estudio`…). O último item do menu abre o Manual em pop-up (`#manual`).
 
-As análises usam a chave Anthropic do responsável pelo site (modelo `claude-opus-5-5`, respostas em JSON estruturado desenhadas como cartões). Sem chave, só o Ranking CV × JD funciona, por regras locais. Transcrição opcional usa uma chave OpenAI. As chaves não têm tela nem item de menu: ficam na área do responsável, um painel oculto no fim da página, aberto por um botão invisível no canto inferior direito do rodapé (alcançável por Tab) ou pelo endereço `#configuracoes`. São salvas uma única vez no `localStorage` do navegador do responsável (`ats_mvp_key` e `vh_openai_key`). Visitantes sem chave veem apenas a aderência local; nada é pedido a eles. O botão informa quando o material será enviado ao provedor. PDF e Word são gerados no navegador.
+## IA para todos os visitantes
 
-No Ranking CV × JD, cada termo ausente, ponto de atenção e bloco do currículo diagnosticado pela IA ganha uma caixa de seleção. “Otimizar pontos selecionados para ATS” envia só os itens marcados ao motor de reescrita (`app/v-head-hunter/Optimizer.tsx`, prompt de sistema com as regras de exact-match, métricas, escrita humanizada e formato de texto simples) e mostra a nota estimada, o antes e depois e o currículo completo em texto limpo, com cópia e download em `.txt`.
+As análises com IA (modelo `claude-opus-5-5`, respostas em JSON estruturado desenhadas como cartões) passam pela função de borda `netlify/edge-functions/ai.ts`, servida em `/api/ai`. Ela guarda a chave do site, só executa as tarefas listadas em `lib/aiTasks.ts` (os prompts ficam no servidor, não no navegador) e repassa a resposta da Anthropic em streaming. A chave vai sempre direto para `api.anthropic.com`; o AI Gateway da Netlify não é usado, então o uso da IA é cobrado apenas pela Anthropic.
+
+Variáveis de ambiente na Netlify (escopo Functions; valem a partir de um novo deploy):
+
+- `VWORK_ANTHROPIC_KEY`: chave Anthropic do site. Sem ela, a IA do servidor fica inativa e os visitantes usam apenas o Ranking CV × JD por regras locais.
+- `VWORK_ACCESS_CODE` (opcional): quando definida, só quem informar esse código usa a IA. O código fica salvo no navegador do visitante.
+
+Proteções: pedidos aceitos apenas da própria página do site, corpo de até 400 mil caracteres, modelo e limite de resposta fixos no servidor e até 20 pedidos por minuto por visitante (`rateLimit` na configuração da função). Recomenda-se definir um limite de gasto mensal no console da Anthropic.
+
+A área do responsável, um painel oculto no fim da página (botão invisível no canto inferior direito do rodapé, alcançável por Tab, ou endereço `#configuracoes`), mostra se a IA do servidor está ativa e permite salvar duas chaves opcionais apenas naquele navegador: uma chave Anthropic própria (`ats_mvp_key`), que tem precedência sobre a do servidor, e a chave OpenAI da transcrição (`vh_openai_key`). PDF e Word são gerados no navegador.
+
+No Ranking CV × JD, cada termo ausente, ponto de atenção e bloco do currículo diagnosticado pela IA ganha uma caixa de seleção. “Otimizar pontos selecionados para ATS” envia só os itens marcados ao motor de reescrita (tarefa `otimizacao` em `lib/aiTasks.ts`, com as regras de exact-match, métricas, escrita humanizada e formato de texto simples) e mostra a nota estimada, o antes e depois e o currículo completo em texto limpo, com cópia e download em `.txt`.

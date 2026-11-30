@@ -382,3 +382,14 @@ html:has(.vh-manual[open]) { overflow: hidden; }
   .vh-diff-cols { grid-template-columns: 1fr; }
   .vh-opt-count { flex-basis: 100%; order: -1; }
 }
+
+/* IA do servidor: estado na área do responsável e campo do código de acesso */
+.vh-server { margin-top: 8px; }
+.vh-server .vh-key-state { margin: 6px 0 10px; }
+.vh-key-off::before { background: #94a3b8; }
+.vh-server > p { max-width: 78ch; color: var(--muted); }
+.vh-server ol { display: grid; gap: 8px; margin: 10px 0; padding-left: 1.4em; max-width: 78ch; line-height: 1.55; }
+.vh-server code { font-size: .9em; background: var(--tint); padding: 1px 5px; border-radius: 4px; }
+.vh-code { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.vh-code label { flex: 1 1 240px; margin: 0; }
+.vh-code p { flex-basis: 100%; font-size: .85rem; color: var(--muted); }

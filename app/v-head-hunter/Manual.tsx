@@ -142,22 +142,24 @@ export default function Manual({ open, onClose }: { open: boolean; onClose: () =
 
       <section id="manual-chaves">
         <h3>Privacidade</h3>
-        <p>O site não pede chaves de API a quem o utiliza. As chaves são configuradas pelo responsável pelo site, ficam guardadas somente no navegador dele e não são exibidas nem compartilhadas com visitantes.</p>
+        <p>O site não pede chaves de API a quem o utiliza. A chave que alimenta as análises com IA é configurada pelo responsável pelo site, fica guardada no servidor e não é exibida nem compartilhada com visitantes.</p>
         <dl>
           <dt>O que sai do seu navegador</dt>
-          <dd>Ao gerar uma análise com a Anthropic: o currículo, a vaga e a transcrição usados na atividade. Ao transcrever: a gravação, enviada à OpenAI. Ao se inscrever na comunidade: os dados do formulário, enviados à V-WORK.</dd>
+          <dd>Ao gerar uma análise com IA: o currículo, a vaga e a transcrição usados na atividade, enviados ao servidor do site e dele à Anthropic, que produz a análise. Ao transcrever: a gravação, enviada à OpenAI. Ao se inscrever na comunidade: os dados do formulário, enviados à V-WORK.</dd>
         </dl>
       </section>
 
       <section id="manual-problemas">
         <h3>Problemas comuns</h3>
         <dl>
-          <dt>“Esta atividade usa IA e não está disponível neste navegador”</dt>
-          <dd>As análises com IA não estão ativas neste navegador. O Ranking CV × JD continua funcionando por regras locais; para as demais atividades, fale com o responsável pelo site.</dd>
-          <dt>“A Anthropic recusou a chave salva (401)”</dt>
-          <dd>A chave configurada está incorreta ou foi revogada. O responsável pelo site precisa trocá-la.</dd>
-          <dt>“Falha em…” com erro 429 ou 529</dt>
-          <dd>Limite de uso atingido ou serviço sobrecarregado. Aguarde alguns minutos e gere de novo; as seções concluídas permanecem na tela.</dd>
+          <dt>“Esta atividade usa IA, que ainda não foi ativada neste site”</dt>
+          <dd>O responsável ainda não configurou a chave da IA no servidor. O Ranking CV × JD continua funcionando por regras locais; para as demais atividades, fale com o responsável pelo site.</dd>
+          <dt>O site pede um código de acesso</dt>
+          <dd>O responsável restringiu o uso da IA a quem tem o código. Peça o código a ele; depois de informado, fica salvo neste navegador.</dd>
+          <dt>“A Anthropic recusou a chave configurada no servidor”</dt>
+          <dd>A chave do site está incorreta ou foi revogada. O responsável pelo site precisa trocá-la.</dd>
+          <dt>“Limite de uso da IA atingido” ou “serviço sobrecarregado”</dt>
+          <dd>Foram muitas análises em pouco tempo, ou o serviço de IA está ocupado. Aguarde alguns minutos e gere de novo; as seções concluídas permanecem na tela.</dd>
           <dt>O texto do currículo saiu embaralhado ou incompleto</dt>
           <dd>Acontece com PDFs em colunas ou escaneados. Corrija o texto no campo “Currículo revisado” antes de gerar, ou envie o currículo em DOCX ou TXT.</dd>
           <dt>“Fonte indisponível” no Radar</dt>

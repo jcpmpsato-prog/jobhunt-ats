@@ -2,15 +2,16 @@
 import { useEffect, useState } from 'react'
 import Workbench, { firstLine, type Section } from './Workbench'
 import { JobField, type JobSource } from './Fields'
+import type { AiAccess } from './useAiAccess'
 import type { StoredSecret } from './useStoredSecret'
 
 interface Props {
-  hidden: boolean; anthropic: StoredSecret; openai: StoredSecret
+  hidden: boolean; ai: AiAccess; openai: StoredSecret
   job: string; setJob: (t: string) => void; jobSource: JobSource | null
   transcript: string; setTranscript: (t: string) => void
 }
 
-export default function Audio({ hidden, anthropic, openai, job, setJob, jobSource, transcript, setTranscript }: Props) {
+export default function Audio({ hidden, ai, openai, job, setJob, jobSource, transcript, setTranscript }: Props) {
   const [recording, setRecording] = useState<File | null>(null)
   const [audioUrl, setAudioUrl] = useState('')
   const [busy, setBusy] = useState(false)
@@ -34,23 +35,23 @@ export default function Audio({ hidden, anthropic, openai, job, setJob, jobSourc
   const sections: Section[] = [
     {
       id: 'nucleo', label: 'Núcleo da Função',
-      instruction: 'Núcleo da Função. A partir da transcrição, identifique o núcleo da função: o problema central que a posição precisa resolver, as responsabilidades que o entrevistador mais enfatizou, as entregas esperadas nos primeiros meses e os indicadores de sucesso mencionados. Cite os trechos que sustentam cada ponto e distinga o que foi dito explicitamente do que é inferência. Use a vaga, se fornecida, apenas como contexto.',
+      task: 'audios.nucleo',
     },
     {
       id: 'espectros', label: 'Espectros de Atuação',
-      instruction: 'Espectros de Atuação. Mapeie a amplitude de atuação discutida na entrevista em espectros: operacional ↔ estratégico, execução individual ↔ liderança de pessoas, autonomia ↔ dependência de aprovação, escopo local ↔ global, stakeholders internos ↔ externos e técnico ↔ negócio. Para cada espectro, posicione a vaga e a forma como o candidato se apresentou, com trechos de evidência, e aponte os desalinhamentos.',
+      task: 'audios.espectros',
     },
     {
       id: 'framework', label: 'Framework e Diagnóstico',
-      instruction: 'Framework e Diagnóstico. Identifique os frameworks, metodologias e ferramentas citados na conversa (por exemplo ágil, Lean, OKR, PMBOK, SAFe) e como cada um foi tratado. Em seguida, diagnostique as respostas do candidato com critérios explícitos: clareza, estrutura STAR (situação, tarefa, ação, resultado), evidências quantitativas, aderência à pergunta e domínio técnico. Para cada resposta relevante, traga o trecho, a avaliação e uma reformulação sugerida.',
+      task: 'audios.framework',
     },
     {
       id: 'ia', label: 'Evolução AI',
-      instruction: 'Evolução AI. Analise como inteligência artificial aparece ou deveria aparecer nesta função: menções a IA, automação ou dados na entrevista, como a IA tende a transformar as responsabilidades discutidas e o que o candidato demonstrou ou deixou de demonstrar sobre o tema. Recomende como ele pode posicionar sua experiência com IA e quais competências desenvolver, distinguindo o que vem da transcrição do que é recomendação.',
+      task: 'audios.ia',
     },
   ]
   return <Workbench hidden={hidden} kicker="ENTREVISTAS" title="Áudios e transcrições." reportTitle="Análise da entrevista" subtitle={firstLine(job)}
-    sections={sections} evidence={() => ({ transcricao: transcript, vaga: job })} anthropic={anthropic}
+    sections={sections} evidence={() => ({ transcricao: transcript, vaga: job })} ai={ai}
     lead={<><p>Envie a gravação autorizada de uma entrevista ou cole a transcrição, e confira o texto antes de gerar. A análise lê a conversa em quatro camadas:</p>
       <ul><li><strong>Núcleo da Função</strong>: o problema central da posição, as entregas esperadas e como o sucesso será medido.</li><li><strong>Espectros de Atuação</strong>: onde a vaga e a sua fala se posicionam entre o operacional e o estratégico, a execução e a liderança, entre outros eixos.</li><li><strong>Framework e Diagnóstico</strong>: os métodos citados na conversa e um diagnóstico estruturado das suas respostas.</li><li><strong>Evolução AI</strong>: como a IA aparece e tende a transformar a função, e como você pode se posicionar.</li></ul></>}>
     <>
