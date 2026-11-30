@@ -19,6 +19,6 @@ export default function Studio({ hidden, ai, cv, setCv, job, setJob, jobSource, 
     lead={<p>Prepare-se para a próxima entrevista e, depois dela, revise o seu desempenho. A revisão entra no relatório quando houver uma transcrição.</p>}>
     <div className="vh-grid"><CvField cv={cv} setCv={setCv}/><JobField job={job} setJob={setJob} jobSource={jobSource}/></div>
     <label>Transcrição da entrevista (para a revisão)<textarea value={transcript} onChange={event => setTranscript(event.target.value)}/>
-      <small>Para transcrever uma gravação, use <a href="#audios">Áudios e transcrições</a>; o texto aparece aqui automaticamente.</small></label>
+      <small>A transcrição informada em <a href="#audios">Áudios e transcrições</a> aparece aqui automaticamente.</small></label>
   </Workbench>
 }

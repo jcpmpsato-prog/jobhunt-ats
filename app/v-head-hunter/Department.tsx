@@ -8,7 +8,6 @@ import ReverseJD from './ReverseJD'
 import Directory from './Directory'
 import Settings from './Settings'
 import Manual from './Manual'
-import { OPENAI_KEY, useStoredSecret } from './useStoredSecret'
 import { useAiAccess } from './useAiAccess'
 
 interface TrackInfo {
@@ -55,7 +54,6 @@ export default function Department() {
   const [transcript, setTranscript] = useState('')
   const [jobSource, setJobSource] = useState<{ title: string; url: string } | null>(null)
   const ai = useAiAccess()
-  const openai = useStoredSecret(OPENAI_KEY)
   const main = useRef<HTMLElement>(null)
   const menu = useRef<HTMLElement>(null)
   const owner = useRef<HTMLDivElement>(null)
@@ -152,10 +150,10 @@ export default function Department() {
       <ReverseJD hidden={view !== 'engenharia'} ai={ai} job={job} setJob={setJob} jobSource={jobSource}/>
       <Ranking hidden={view !== 'ranking'} ai={ai} cv={cv} setCv={setCv} job={job} setJob={setJob} jobSource={jobSource}/>
       <Studio hidden={view !== 'estudio'} ai={ai} cv={cv} setCv={setCv} job={job} setJob={setJob} jobSource={jobSource} transcript={transcript} setTranscript={setTranscript}/>
-      <Audio hidden={view !== 'audios'} ai={ai} openai={openai} job={job} setJob={setJob} jobSource={jobSource} transcript={transcript} setTranscript={setTranscript}/>
+      <Audio hidden={view !== 'audios'} ai={ai} job={job} setJob={setJob} jobSource={jobSource} transcript={transcript} setTranscript={setTranscript}/>
       <footer className="vh-foot">
         <button type="button" className="vh-owner-toggle" aria-label="Área do responsável pelo site" aria-expanded={ownerOpen} onClick={() => setOwnerOpen(open => !open)}/>
-        <div ref={owner}><Settings hidden={!ownerOpen} ai={ai} openai={openai} onClose={() => setOwnerOpen(false)}/></div>
+        <div ref={owner}><Settings hidden={!ownerOpen} ai={ai} onClose={() => setOwnerOpen(false)}/></div>
       </footer>
     </main>
 

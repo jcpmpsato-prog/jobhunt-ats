@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { smartAnalyze } from '../../lib/analyzer'
-import { generateJson, KeyRejectedError } from './ai'
+import { generateJson } from './ai'
 import { downloadReport } from './report'
 import { RankingCard, rankingText, type RankingData } from './Cards'
 import Optimizer, { diagnosedItems } from './Optimizer'
@@ -24,14 +24,13 @@ function localRanking(cv: string, job: string): RankingData {
 export default function Ranking({ hidden, ai, cv, setCv, job, setJob, jobSource }: Props) {
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
-  const [keyRejected, setKeyRejected] = useState(false)
   // O resultado guarda o currículo e a vaga analisados, para a otimização usar os mesmos textos do diagnóstico.
   const [result, setResult] = useState<{ data: RankingData; local: boolean; cv: string; job: string; run: number } | null>(null)
   const [selected, setSelected] = useState<string[]>([])
   const [optimizing, setOptimizing] = useState(false)
 
   async function run() {
-    setBusy(true); setStatus(''); setKeyRejected(false); setResult(null); setSelected([])
+    setBusy(true); setStatus(''); setResult(null); setSelected([])
     const analysed = { cv, job, run: Date.now() }
     try {
       if (ai.mode === 'none' || ai.locked) { setResult({ data: localRanking(cv, job), local: true, ...analysed }); return }
@@ -39,7 +38,6 @@ export default function Ranking({ hidden, ai, cv, setCv, job, setJob, jobSource 
       const data = await generateJson<RankingData>(ai, 'ranking', { vaga: job, curriculo: cv })
       setResult({ data: { ...data, blocos: data.blocos ?? [] }, local: false, ...analysed }); setStatus('')
     } catch (error) {
-      if (error instanceof KeyRejectedError) setKeyRejected(true)
       setStatus('Falha ao gerar o ranking. ' + (error as Error).message)
     } finally { setBusy(false) }
   }
@@ -63,7 +61,7 @@ export default function Ranking({ hidden, ai, cv, setCv, job, setJob, jobSource 
       <AccessCode ai={ai}/>
       <button disabled={!ai.ready}>{busy ? 'Gerando…' : 'Gerar ranking'}</button>
     </fieldset></form>
-    <p role="status">{status}{keyRejected && <> <a href="#configuracoes">Abrir a área do responsável</a></>}</p>
+    <p role="status">{status}</p>
     {result && <article className="vh-report">
       <header><h3>Ranking CV × JD</h3></header>
       <RankingCard data={result.data} local={result.local} picker={result.local ? undefined : { selected, disabled: optimizing, toggle: id => setSelected(selected.includes(id) ? selected.filter(item => item !== id) : [...selected, id]) }}/>

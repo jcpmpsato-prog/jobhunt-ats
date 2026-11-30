@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { generateJson, KeyRejectedError } from './ai'
+import { generateJson } from './ai'
 import { level, type RankingData } from './Cards'
 import type { AiAccess } from './useAiAccess'
 
@@ -73,7 +73,6 @@ interface OptimizerProps {
 
 export default function Optimizer({ items, selected, setSelected, busy, setBusy, ranking, cv, job, ai, onApply }: OptimizerProps) {
   const [status, setStatus] = useState('')
-  const [keyRejected, setKeyRejected] = useState(false)
   const [result, setResult] = useState<Optimization | null>(null)
   const [finalCv, setFinalCv] = useState('')
   const [note, setNote] = useState('')
@@ -83,7 +82,7 @@ export default function Optimizer({ items, selected, setSelected, busy, setBusy,
   async function run() {
     const chosen = items.filter(item => selected.includes(item.id))
     if (!chosen.length || busy) return
-    setBusy(true); setStatus('Reescrevendo os pontos selecionados…'); setKeyRejected(false); setResult(null); setNote('')
+    setBusy(true); setStatus('Reescrevendo os pontos selecionados…'); setResult(null); setNote('')
     try {
       const raw = await generateJson<Optimization>(ai, 'otimizacao', {
           score_anterior: ranking.nota,
@@ -95,7 +94,6 @@ export default function Optimizer({ items, selected, setSelected, busy, setBusy,
       const clean = normalize(raw, ranking.nota)
       setResult(clean); setFinalCv(clean.cv_completo_atualizado); setStatus('')
     } catch (error) {
-      if (error instanceof KeyRejectedError) setKeyRejected(true)
       setStatus('Falha ao otimizar. ' + (error as Error).message)
     } finally { setBusy(false) }
   }
@@ -125,7 +123,7 @@ export default function Optimizer({ items, selected, setSelected, busy, setBusy,
       <span className="vh-opt-count" aria-live="polite">{count === 0 ? 'Nenhum item selecionado' : count === 1 ? '1 item selecionado' : count + ' itens selecionados'}</span>
       <button type="button" disabled={!count || busy} aria-busy={busy} onClick={run}>{busy && <span className="vh-spinner" aria-hidden="true"/>}{busy ? 'Otimizando…' : 'Otimizar pontos selecionados para ATS'}</button>
     </div>
-    <p role="status">{status}{keyRejected && <> <a href="#configuracoes">Abrir a área do responsável</a></>}</p>
+    <p role="status">{status}</p>
 
     {result && <>
       <section><h5>Projeção do novo score ATS</h5>

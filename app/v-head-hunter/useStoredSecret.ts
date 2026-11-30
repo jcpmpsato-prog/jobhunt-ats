@@ -2,19 +2,14 @@
 import { useCallback, useEffect, useState } from 'react'
 
 export interface StoredSecret {
-  /** Valor atual; vazio enquanto não houver chave salva. */
+  /** Valor atual; vazio enquanto nada estiver salvo. */
   value: string
   /** Falso até a leitura inicial do navegador terminar. */
   ready: boolean
-  /** Guarda a chave neste navegador. Retorna falso se o armazenamento estiver bloqueado. */
+  /** Guarda o valor neste navegador. Retorna falso se o armazenamento estiver bloqueado. */
   save: (value: string) => boolean
   remove: () => void
 }
-
-// A chave Anthropic reutiliza a entrada já usada pelo ATS Analyzer neste mesmo site,
-// para que quem já a salvou antes não precise digitá-la de novo.
-export const ANTHROPIC_KEY = 'ats_mvp_key'
-export const OPENAI_KEY = 'vh_openai_key'
 
 export function useStoredSecret(name: string): StoredSecret {
   const [value, setValue] = useState('')

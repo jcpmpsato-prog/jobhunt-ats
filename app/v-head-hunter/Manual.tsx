@@ -47,7 +47,7 @@ export default function Manual({ open, onClose }: { open: boolean; onClose: () =
           <li>Em <a href="#engenharia" onClick={onClose}>Engenharia reversa da vaga</a>, entenda o que a vaga realmente pede.</li>
           <li>Em <a href="#ranking" onClick={onClose}>Ranking CV × JD</a>, veja o quanto seu currículo adere à vaga e o que ajustar.</li>
           <li>No <a href="#estudio" onClick={onClose}>Estúdio de entrevistas</a>, prepare-se e, depois da entrevista, revise o seu desempenho.</li>
-          <li>Em <a href="#audios" onClick={onClose}>Áudios e transcrições</a>, analise a gravação de uma entrevista.</li>
+          <li>Em <a href="#audios" onClick={onClose}>Áudios e transcrições</a>, analise a transcrição de uma entrevista gravada.</li>
         </ol>
         <p>O currículo, a vaga e a transcrição que você informar em uma atividade aparecem nas outras, enquanto a página estiver aberta. Cada resultado é exibido na tela e pode ser baixado em PDF ou Word.</p>
       </section>
@@ -121,14 +121,14 @@ export default function Manual({ open, onClose }: { open: boolean; onClose: () =
         <h3>Estúdio de entrevistas</h3>
         <dl>
           <dt>Preparação</dt><dd>Perguntas prováveis sobre a vaga e roteiros STAR baseados em fatos do seu currículo, com os resultados que você ainda precisa preencher.</dd>
-          <dt>Revisão</dt><dd>Analisa a sua fala em uma entrevista já realizada. Entra no relatório quando o campo de transcrição estiver preenchido; a transcrição feita em Áudios e transcrições aparece ali automaticamente.</dd>
+          <dt>Revisão</dt><dd>Analisa a sua fala em uma entrevista já realizada. Entra no relatório quando o campo de transcrição estiver preenchido; a transcrição informada em Áudios e transcrições aparece ali automaticamente.</dd>
         </dl>
       </section>
 
       <section id="manual-audios">
         <h3>Áudios e transcrições</h3>
         <ol>
-          <li>Envie a gravação autorizada da entrevista, de até 25 MB, e clique em “Enviar à OpenAI e transcrever”. Onde a transcrição automática não está ativa, cole a transcrição pronta.</li>
+          <li>Transcreva a gravação autorizada da entrevista com a ferramenta de sua preferência e cole o texto no campo “Transcrição da entrevista”.</li>
           <li>Confira e corrija a transcrição.</li>
           <li>Se quiser, cole a vaga relacionada para dar contexto, e clique em “Gerar análise”.</li>
         </ol>
@@ -145,7 +145,7 @@ export default function Manual({ open, onClose }: { open: boolean; onClose: () =
         <p>O site não pede chaves de API a quem o utiliza. A chave que alimenta as análises com IA é configurada pelo responsável pelo site, fica guardada no servidor e não é exibida nem compartilhada com visitantes.</p>
         <dl>
           <dt>O que sai do seu navegador</dt>
-          <dd>Ao gerar uma análise com IA: o currículo, a vaga e a transcrição usados na atividade, enviados ao servidor do site e dele à Anthropic, que produz a análise. Ao transcrever: a gravação, enviada à OpenAI. Ao se inscrever na comunidade: os dados do formulário, enviados à V-WORK.</dd>
+          <dd>Ao gerar uma análise com IA: o currículo, a vaga e a transcrição usados na atividade, enviados ao servidor do site e dele à Anthropic, que produz a análise. Ao se inscrever na comunidade: os dados do formulário, enviados à V-WORK.</dd>
         </dl>
       </section>
 
@@ -166,8 +166,6 @@ export default function Manual({ open, onClose }: { open: boolean; onClose: () =
           <dd>A Remotive não respondeu. Tente mais tarde ou use os atalhos do LinkedIn e do Indeed.</dd>
           <dt>“Arquivo inválido” ao importar o JSON</dt>
           <dd>O arquivo precisa ser o JSON da rodada do Head Hunter Diário, com a lista <code>vagas</code>.</dd>
-          <dt>A gravação tem mais de 25 MB</dt>
-          <dd>Divida o arquivo em partes menores ou cole a transcrição pronta.</dd>
         </dl>
       </section>
     </div>
