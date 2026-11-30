@@ -2,10 +2,12 @@
 import { useState, type ReactNode } from 'react'
 import { generateJson, KeyRejectedError } from './ai'
 import { downloadReport } from './report'
-import { SectionCard, sectionSchema, sectionText, type SectionData } from './Cards'
-import type { StoredSecret } from './useStoredSecret'
+import { SectionCard, sectionText, type SectionData } from './Cards'
+import { AccessCode } from './Fields'
+import type { AiAccess } from './useAiAccess'
+import type { TaskId } from '../../lib/aiTasks'
 
-export interface Section { id: string; label: string; instruction: string }
+export interface Section { id: string; label: string; task: TaskId }
 
 interface WorkbenchProps {
   hidden: boolean
@@ -16,27 +18,28 @@ interface WorkbenchProps {
   subtitle: string
   sections: Section[]
   evidence: () => Record<string, string>
-  anthropic: StoredSecret
+  ai: AiAccess
   children: ReactNode
 }
 
-export default function Workbench({ hidden, kicker, title, lead, reportTitle, subtitle, sections, evidence, anthropic, children }: WorkbenchProps) {
+export default function Workbench({ hidden, kicker, title, lead, reportTitle, subtitle, sections, evidence, ai, children }: WorkbenchProps) {
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [keyRejected, setKeyRejected] = useState(false)
   const [results, setResults] = useState<{ section: Section; data: SectionData }[]>([])
   const [heading, setHeading] = useState('')
-  const missingKey = anthropic.ready && !anthropic.value
+  const unavailable = ai.ready && ai.mode === 'none'
+  const blocked = !ai.ready || unavailable || ai.locked
 
   async function run() {
-    if (missingKey) return
+    if (blocked) return
     setBusy(true); setResults([]); setKeyRejected(false); setHeading(subtitle)
     const done: { section: Section; data: SectionData }[] = []
     try {
       for (const section of sections) {
         setStatus(`Gerando ${done.length + 1} de ${sections.length}: ${section.label}…`)
         try {
-          const data = await generateJson<SectionData>(anthropic.value, section.instruction + '\n\nOrganize o resultado em cartões objetivos, cada um com uma ideia central, para exibição visual.', evidence(), sectionSchema)
+          const data = await generateJson<SectionData>(ai, section.task, evidence())
           done.push({ section, data }); setResults([...done])
         } catch (error) {
           if (error instanceof KeyRejectedError) setKeyRejected(true)
@@ -57,8 +60,9 @@ export default function Workbench({ hidden, kicker, title, lead, reportTitle, su
     <div className="vh-lead">{lead}</div>
     <form onSubmit={event => { event.preventDefault(); run() }}><fieldset disabled={busy} className="vh-panel">
       {children}
-      {missingKey && <p className="vh-notice">Esta atividade usa IA e não está disponível neste navegador.</p>}
-      <button disabled={missingKey}>{busy ? 'Gerando…' : 'Gerar análise'}</button>
+      {unavailable && <p className="vh-notice">Esta atividade usa IA, que ainda não foi ativada neste site.</p>}
+      <AccessCode ai={ai}/>
+      <button disabled={blocked}>{busy ? 'Gerando…' : 'Gerar análise'}</button>
     </fieldset></form>
     <p role="status">{status}{keyRejected && <> <a href="#configuracoes">Abrir a área do responsável</a></>}</p>
     {results.length > 0 && <article className="vh-report">
