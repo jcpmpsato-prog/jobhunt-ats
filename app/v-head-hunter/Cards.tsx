@@ -1,7 +1,16 @@
 'use client'
+import type React from 'react'
 
 export interface SectionData { etiqueta: string; cartoes: { titulo: string; texto: string; itens: string[]; destaques: string[] }[]; citacao: string }
-export interface RankingData { titulo: string; nota: number; metricas: { nome: string; valor: number; total: number }[]; presentes: string[]; ausentes: string[]; atencao: { rotulo: string; texto: string }[] }
+export interface RankingData {
+  titulo: string; nota: number
+  metricas: { nome: string; valor: number; total: number }[]
+  presentes: string[]; ausentes: string[]
+  atencao: { rotulo: string; texto: string }[]
+  blocos: { tipo: string; trecho: string; diagnostico: string }[]
+}
+/** Seleção de itens diagnosticados para a reescrita guiada por ATS. */
+export interface Picker { selected: string[]; toggle: (id: string) => void; disabled: boolean }
 
 export const sectionSchema = {
   type: 'object',
@@ -55,8 +64,22 @@ export const rankingSchema = {
         additionalProperties: false,
       },
     },
+    blocos: {
+      type: 'array',
+      description: 'Até 8 blocos do currículo que mais ganhariam com uma reescrita para esta vaga, em ordem de impacto na triagem.',
+      items: {
+        type: 'object',
+        properties: {
+          tipo: { type: 'string', enum: ['Título profissional', 'Resumo profissional', 'Experiência', 'Bullet de entrega', 'Hard skills', 'Formação e certificações'] },
+          trecho: { type: 'string', description: 'O trecho copiado literalmente do currículo, sem resumir nem corrigir.' },
+          diagnostico: { type: 'string', description: 'Por que este trecho perde pontos na triagem ATS desta vaga, até 30 palavras.' },
+        },
+        required: ['tipo', 'trecho', 'diagnostico'],
+        additionalProperties: false,
+      },
+    },
   },
-  required: ['titulo', 'nota', 'metricas', 'presentes', 'ausentes', 'atencao'],
+  required: ['titulo', 'nota', 'metricas', 'presentes', 'ausentes', 'atencao', 'blocos'],
   additionalProperties: false,
 }
 
@@ -81,7 +104,14 @@ export function level(score: number) {
   return score >= 75 ? { label: 'Alta aderência', tone: 'good' } : score >= 50 ? { label: 'Média aderência', tone: 'mid' } : { label: 'Baixa aderência', tone: 'low' }
 }
 
-export function RankingCard({ data, local }: { data: RankingData; local: boolean }) {
+function Pick({ id, kind, picker, className, children }: { id: string; kind: string; picker: Picker; className: string; children: React.ReactNode }) {
+  return <label className={className}>
+    <input type="checkbox" data-item={id} data-kind={kind} checked={picker.selected.includes(id)} disabled={picker.disabled} onChange={() => picker.toggle(id)}/>
+    <span>{children}</span>
+  </label>
+}
+
+export function RankingCard({ data, local, picker }: { data: RankingData; local: boolean; picker?: Picker }) {
   const fit = level(data.nota)
   return <div className="vh-rank">
     <h4>{data.titulo}</h4>
@@ -102,11 +132,18 @@ export function RankingCard({ data, local }: { data: RankingData; local: boolean
     <section><h5>Termos presentes</h5>
       <div className="vh-chips vh-chips-good">{data.presentes.length ? data.presentes.map(t => <span key={t}>{t}</span>) : <em>Nenhum termo identificado</em>}</div>
       <h5>Termos ausentes</h5>
-      <div className="vh-chips vh-chips-low">{data.ausentes.length ? data.ausentes.map(t => <span key={t}>{t}</span>) : <em>Nenhum termo ausente</em>}</div>
+      <div className="vh-chips vh-chips-low">{data.ausentes.length ? data.ausentes.map((t, i) => picker
+        ? <Pick key={i} id={'termo-' + i} kind="termo" picker={picker} className="vh-pick-chip">{t}</Pick>
+        : <span key={i}>{t}</span>) : <em>Nenhum termo ausente</em>}</div>
     </section>
     <section><h5 className="vh-text-low">Pontos de atenção</h5>
-      <dl className="vh-alerts">{data.atencao.map((a, i) => <div key={i}><dt>{a.rotulo}</dt><dd>{a.texto}</dd></div>)}</dl>
+      {picker
+        ? <ul className="vh-picks">{data.atencao.map((a, i) => <li key={i}><Pick id={'atencao-' + i} kind="atencao" picker={picker} className="vh-pick"><strong>{a.rotulo}</strong>{a.texto}</Pick></li>)}</ul>
+        : <dl className="vh-alerts">{data.atencao.map((a, i) => <div key={i}><dt>{a.rotulo}</dt><dd>{a.texto}</dd></div>)}</dl>}
     </section>
+    {picker && data.blocos.length > 0 && <section><h5>Blocos do currículo para reescrever</h5>
+      <ul className="vh-picks">{data.blocos.map((b, i) => <li key={i}><Pick id={'bloco-' + i} kind="bloco" picker={picker} className="vh-pick"><strong>{b.tipo}</strong>{b.diagnostico}<q>{b.trecho}</q></Pick></li>)}</ul>
+    </section>}
   </div>
 }
 

@@ -103,6 +103,18 @@ export default function Manual({ open, onClose }: { open: boolean; onClose: () =
           <dt>Pontos de atenção</dt><dd>O que pode reprovar o currículo na triagem, em ordem de gravidade.</dd>
         </dl>
         <p>Onde a IA não está ativa, o ranking é calculado por regras locais, sem enviar nada para fora do navegador; o resultado indica isso abaixo da nota.</p>
+        <p>Depois do ranking, você pode pedir a reescrita do currículo para ATS:</p>
+        <ol>
+          <li>Marque as caixas dos termos ausentes, dos pontos de atenção e dos blocos do currículo que deseja corrigir, ou use “Selecionar todos”.</li>
+          <li>Clique em “Otimizar pontos selecionados para ATS”. Só os itens marcados são reescritos; o restante do currículo é mantido.</li>
+          <li>Confira a projeção da nova nota, o antes e depois de cada trecho e o CV completo atualizado.</li>
+          <li>Preencha os campos entre colchetes, como [X%] ou [N], com os seus números reais. Eles aparecem quando o currículo original não trazia o resultado.</li>
+          <li>Copie os trechos, copie o CV completo ou baixe o arquivo .txt. “Usar esta versão no ranking” leva o texto para o campo do currículo, para você gerar o ranking de novo e conferir a nota.</li>
+        </ol>
+        <dl>
+          <dt>Termo “não incorporado”</dt><dd>A reescrita não inventa experiência. Se o currículo não sustenta uma palavra-chave da vaga, ela fica de fora e a justificativa diz o que confirmar.</dd>
+          <dt>Novo score estimado</dt><dd>É uma projeção da IA, não uma garantia de aprovação em nenhum sistema. Gere o ranking de novo com o currículo atualizado para medir.</dd>
+        </dl>
       </section>
 
       <section id="manual-estudio">
