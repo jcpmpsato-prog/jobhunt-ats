@@ -1,6 +1,6 @@
 'use client'
 import { useState, type ReactNode } from 'react'
-import { generateJson, KeyRejectedError } from './ai'
+import { generateJson } from './ai'
 import { downloadReport } from './report'
 import { SectionCard, sectionText, type SectionData } from './Cards'
 import { AccessCode } from './Fields'
@@ -25,7 +25,6 @@ interface WorkbenchProps {
 export default function Workbench({ hidden, kicker, title, lead, reportTitle, subtitle, sections, evidence, ai, children }: WorkbenchProps) {
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
-  const [keyRejected, setKeyRejected] = useState(false)
   const [results, setResults] = useState<{ section: Section; data: SectionData }[]>([])
   const [heading, setHeading] = useState('')
   const unavailable = ai.ready && ai.mode === 'none'
@@ -33,7 +32,7 @@ export default function Workbench({ hidden, kicker, title, lead, reportTitle, su
 
   async function run() {
     if (blocked) return
-    setBusy(true); setResults([]); setKeyRejected(false); setHeading(subtitle)
+    setBusy(true); setResults([]); setHeading(subtitle)
     const done: { section: Section; data: SectionData }[] = []
     try {
       for (const section of sections) {
@@ -42,7 +41,6 @@ export default function Workbench({ hidden, kicker, title, lead, reportTitle, su
           const data = await generateJson<SectionData>(ai, section.task, evidence())
           done.push({ section, data }); setResults([...done])
         } catch (error) {
-          if (error instanceof KeyRejectedError) setKeyRejected(true)
           throw new Error(`Falha em “${section.label}”. ${(error as Error).message}${done.length ? ' As seções anteriores continuam na tela.' : ''}`)
         }
       }
@@ -64,7 +62,7 @@ export default function Workbench({ hidden, kicker, title, lead, reportTitle, su
       <AccessCode ai={ai}/>
       <button disabled={blocked}>{busy ? 'Gerando…' : 'Gerar análise'}</button>
     </fieldset></form>
-    <p role="status">{status}{keyRejected && <> <a href="#configuracoes">Abrir a área do responsável</a></>}</p>
+    <p role="status">{status}</p>
     {results.length > 0 && <article className="vh-report">
       <header><h3>{reportTitle}</h3>{heading && <p>{heading}</p>}</header>
       {results.map((r, i) => <SectionCard key={r.section.id} title={r.section.label} data={r.data} index={i}/>)}

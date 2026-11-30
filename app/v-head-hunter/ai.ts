@@ -1,12 +1,9 @@
-// Chamada de IA do V-Head Hunter. O pedido sai por um de dois caminhos, com o mesmo conteúdo:
-// - pelo servidor do site (/api/ai), que guarda a chave válida para todos os visitantes;
-// - direto do navegador para a Anthropic, quando há uma chave salva neste navegador.
+// Chamada de IA do V-Head Hunter. O pedido vai ao servidor do site (/api/ai), que guarda a chave
+// válida para todos os visitantes; nenhuma chave de API passa pelo navegador.
 // A resposta chega em streaming e é montada aqui até virar o JSON que as telas desenham.
 
-import { buildRequest, type TaskId } from '../../lib/aiTasks'
+import type { TaskId } from '../../lib/aiTasks'
 import { AI_ENDPOINT, type AiAccess } from './useAiAccess'
-
-export class KeyRejectedError extends Error {}
 
 const unreachable = 'Não foi possível conectar ao serviço de IA. Verifique sua conexão e tente de novo.'
 
@@ -18,32 +15,21 @@ async function send(url: string, headers: Record<string, string>, body: unknown)
   }
 }
 
-function describeStatus(status: number, detail = '') {
+function describeStatus(status: number) {
   if (status === 429) return 'Limite de uso da IA atingido (429). Aguarde alguns minutos e tente de novo.'
   if (status === 413) return 'O texto enviado é grande demais (413). Reduza o currículo, a vaga ou a transcrição.'
   if (status >= 500) return `O serviço de IA está sobrecarregado ou indisponível (${status}). Tente de novo em instantes.`
-  return `O serviço de IA respondeu com erro ${status}${detail ? ': ' + detail : '.'}`
+  return `O serviço de IA respondeu com erro ${status}.`
 }
 
-async function errorDetail(res: Response) {
-  try { const body = await res.json(); return { code: String(body?.error?.type || body?.error || ''), message: String(body?.error?.message || '').slice(0, 160) } }
-  catch { return { code: '', message: '' } }
-}
-
-async function viaBrowser(key: string, body: Record<string, unknown>) {
-  const headers = { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }
-  // Fallback do servidor da Anthropic em caso de recusa; se a conta não aceitar o parâmetro, repete sem ele.
-  let res = await send('https://api.anthropic.com/v1/messages', { ...headers, 'anthropic-beta': 'server-side-fallback-2026-07-01' }, { ...body, fallbacks: 'default' })
-  if (res.status === 400) res = await send('https://api.anthropic.com/v1/messages', headers, body)
-  if (res.status === 401) throw new KeyRejectedError('A Anthropic recusou a chave salva neste navegador (401). Troque a chave na área do responsável.')
-  if (!res.ok) throw new Error(describeStatus(res.status, (await errorDetail(res)).message))
-  return res
+async function errorCode(res: Response) {
+  try { return String((await res.json())?.error || '') } catch { return '' }
 }
 
 async function viaServer(access: AiAccess, task: TaskId, evidence: Record<string, unknown>) {
   const res = await send(AI_ENDPOINT, access.code.value ? { 'x-access-code': access.code.value } : {}, { task, evidence })
   if (res.ok) return res
-  const { code } = await errorDetail(res)
+  const code = await errorCode(res)
   if (res.status === 401) { access.code.remove(); throw new Error('Código de acesso incorreto. Informe o código de novo.') }
   if (code === 'key_rejected') throw new Error('A Anthropic recusou a chave configurada no servidor. Avise o responsável pelo site.')
   if (code === 'not_configured') throw new Error('A IA ainda não foi ativada no servidor deste site.')
@@ -90,10 +76,8 @@ async function readStream(res: Response) {
 }
 
 export async function generateJson<T>(access: AiAccess, task: TaskId, evidence: Record<string, unknown>): Promise<T> {
-  if (access.mode === 'none') throw new Error('A IA não está disponível neste navegador.')
-  const res = access.mode === 'browser'
-    ? await viaBrowser(access.key.value, buildRequest(task, evidence))
-    : await viaServer(access, task, evidence)
+  if (access.mode === 'none') throw new Error('A IA ainda não foi ativada neste site.')
+  const res = await viaServer(access, task, evidence)
   const text = await readStream(res)
   try { return JSON.parse(text) as T } catch { throw new Error('A resposta da IA veio em formato inesperado. Tente de novo.') }
 }

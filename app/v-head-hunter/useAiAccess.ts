@@ -1,34 +1,35 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { ANTHROPIC_KEY, useStoredSecret, type StoredSecret } from './useStoredSecret'
+import { useStoredSecret, type StoredSecret } from './useStoredSecret'
 
 /**
  * De onde vem a IA nesta visita:
- * - 'browser': chave Anthropic salva neste navegador (uso do responsável ou de testes);
  * - 'server': chave do site, guardada no servidor e válida para todos os visitantes;
- * - 'none': nenhuma das duas; só as análises locais funcionam.
+ * - 'none': a chave do site não está configurada; só as análises locais funcionam.
+ * Nenhuma chave de API fica no navegador.
  */
 export interface AiAccess {
   ready: boolean
-  mode: 'browser' | 'server' | 'none'
+  mode: 'server' | 'none'
   /** O servidor pede um código de acesso que ainda não foi informado neste navegador. */
   locked: boolean
   /** O servidor tem a chave do site configurada. */
   serverActive: boolean
   serverNeedsCode: boolean
-  key: StoredSecret
   code: StoredSecret
 }
 
 export const AI_ENDPOINT = '/api/ai'
 const ACCESS_CODE = 'vh_access_code'
+// Chaves de API que versões anteriores do site salvavam no navegador. Não são mais usadas e são apagadas.
+const LEGACY_KEYS = ['ats_mvp_key', 'vh_openai_key']
 
 export function useAiAccess(): AiAccess {
-  const key = useStoredSecret(ANTHROPIC_KEY)
   const code = useStoredSecret(ACCESS_CODE)
   const [server, setServer] = useState<{ checked: boolean; available: boolean; needsCode: boolean }>({ checked: false, available: false, needsCode: false })
 
   useEffect(() => {
+    try { LEGACY_KEYS.forEach(name => localStorage.removeItem(name)) } catch { /* armazenamento indisponível */ }
     let cancelled = false
     fetch(AI_ENDPOINT, { cache: 'no-store' })
       .then(res => (res.ok ? res.json() : null))
@@ -37,13 +38,12 @@ export function useAiAccess(): AiAccess {
     return () => { cancelled = true }
   }, [])
 
-  const mode = key.value ? 'browser' : server.available ? 'server' : 'none'
   return {
-    ready: key.ready && code.ready && server.checked,
-    mode,
-    locked: mode === 'server' && server.needsCode && !code.value,
+    ready: code.ready && server.checked,
+    mode: server.available ? 'server' : 'none',
+    locked: server.available && server.needsCode && !code.value,
     serverActive: server.available,
     serverNeedsCode: server.needsCode,
-    key, code,
+    code,
   }
 }

@@ -142,7 +142,6 @@
 .vh fieldset.vh-panel legend { padding-inline: 6px; font-weight: 700; }
 .vh pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
 .vh [role=status]:not(:empty) { margin-top: 12px; }
-.vh audio { display: block; max-width: 100%; margin: 12px 0; }
 
 /* Avisos e chaves salvas */
 .vh-notice {
@@ -152,11 +151,8 @@
 }
 .vh-notice a { font-weight: 650; }
 .vh-hint { font-size: .85rem; color: var(--muted); }
-.vh-key { display: flex; flex-direction: column; }
-.vh-key > p { color: var(--muted); }
 .vh-key-state { display: flex; align-items: center; gap: 10px; margin: 16px 0 4px; font-weight: 650; }
 .vh-key-state::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #1f8a5b; }
-.vh-key-state code { font: inherit; font-weight: 400; color: var(--muted); }
 
 /* Rodapé: acesso discreto à área do responsável pelo site */
 .vh-foot { padding: 0 max(clamp(20px, 5vw, 72px), calc((100% - 1120px) / 2)) 28px; }
