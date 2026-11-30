@@ -69,12 +69,17 @@ export default function Manual({ open, onClose }: { open: boolean; onClose: () =
         <h3>Radar de vagas</h3>
         <ol>
           <li>Digite um cargo ou competência e clique em “Buscar na Remotive”.</li>
-          <li>Use os atalhos LinkedIn e Indeed para abrir a mesma busca nessas plataformas.</li>
+          <li>Ajuste os filtros: país, estado, cidade, data de publicação, regime, senioridade e contrato. A lista se atualiza na hora.</li>
+          <li>Use “Buscar no LinkedIn” e “Buscar no Indeed” para abrir a mesma busca, com os mesmos filtros, nessas plataformas.</li>
           <li>Em cada vaga encontrada, “Ver anúncio” abre a página original e “Analisar com meu CV” leva a descrição para o Ranking CV × JD.</li>
         </ol>
         <dl>
+          <dt>Como os filtros funcionam</dt>
+          <dd>Local e data usam os campos da vaga: se ela não informa, fica de fora quando o filtro está ativo, e a página diz quantas ficaram sem data. Regime e senioridade são lidos do título e da descrição; quando o texto não informa, a vaga continua na lista. Os filtros escolhidos ficam lembrados neste navegador.</dd>
+          <dt>Vagas remotas abertas a qualquer país</dt>
+          <dd>A Remotive só lista vagas remotas, muitas restritas a um país ou região. Com a caixa marcada, as vagas “Worldwide” aparecem mesmo com um país escolhido. Para o Brasil, entram também as vagas abertas à América Latina e às Américas.</dd>
           <dt>Importar relatório JSON do Head Hunter Diário</dt>
-          <dd>Carrega de uma vez as vagas de uma rodada. O arquivo precisa conter uma lista chamada <code>vagas</code>. Para uma vaga avulsa, cole a descrição direto na atividade desejada.</dd>
+          <dd>Carrega de uma vez as vagas de uma rodada. O arquivo precisa conter uma lista chamada <code>vagas</code>. Se cada vaga trouxer <code>data_publicacao</code>, o filtro de data vale para a rodada. Para uma vaga avulsa, cole a descrição direto na atividade desejada.</dd>
           <dt>Vaga sem descrição completa</dt>
           <dd>Algumas rodadas trazem só título e link. Nesse caso, abra o anúncio e cole o texto completo no campo da vaga.</dd>
         </dl>

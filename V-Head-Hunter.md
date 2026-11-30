@@ -8,6 +8,8 @@ Use o comando `npm run build` e publique `out`, conforme netlify.toml. As funç�
 
 O radar usa Remotive por demanda e importa o JSON do Head Hunter Diário, com a lista `vagas`. LinkedIn e Indeed abrem buscas na sessão do próprio usuário. Rodadas sem descrição completa pedem o texto na tela de análise.
 
+O radar tem filtros de país, estado, cidade, data de publicação, regime, senioridade, contrato e fonte (`lib/jobFilters.ts`). Eles filtram a lista na página e entram nos endereços de busca do LinkedIn e do Indeed. Local e data são estritos (vaga sem a informação fica de fora); regime, senioridade e contrato só excluem quando o texto contradiz o filtro. A função `job-radar` devolve até 100 vagas da Remotive, com tipo de contrato e salário. Na rodada importada, `data_publicacao`, `regime`, `tipo_contrato` e `salario` são opcionais. Os filtros ficam salvos no `localStorage` (`vh_radar_filters`).
+
 A página é dividida em telas (Início, Comunidade, Radar de vagas, Engenharia reversa da vaga, Ranking CV × JD, Estúdio de entrevistas e Áudios e transcrições), abertas pelo menu lateral esquerdo; o endereço acompanha a tela (`#radar`, `#estudio`…). O último item do menu abre o Manual em pop-up (`#manual`).
 
 ## IA para todos os visitantes

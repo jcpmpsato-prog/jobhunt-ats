@@ -389,3 +389,15 @@ html:has(.vh-manual[open]) { overflow: hidden; }
 .vh-code { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .vh-code label { flex: 1 1 240px; margin: 0; }
 .vh-code p { flex-basis: 100%; font-size: .85rem; color: var(--muted); }
+
+/* Radar de vagas: filtros e etiquetas de cada vaga */
+.vh-filters { margin-top: 20px; }
+.vh-filters legend { padding-inline: 6px; font-weight: 700; }
+.vh-filter-grid { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.vh-filter-grid label { margin: 8px 0; }
+.vh-filter-grid select, .vh-filter-grid input { width: 100%; }
+.vh-filter-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; margin-top: 10px; }
+.vh-filter-foot label { margin: 0; }
+.vh-filters .vh-hint { margin-top: 12px; max-width: 80ch; }
+.vh-tags { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.vh-tags li { padding: 3px 10px; background: var(--tint); border: 1px solid var(--line); border-radius: 999px; font-size: .8rem; color: var(--muted); }
