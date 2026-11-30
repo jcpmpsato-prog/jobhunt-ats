@@ -1,3 +1,4 @@
+import { cleanForAts, joinWrappedLines } from './cvText'
 import { readPdfPage } from './pdfReadingOrder'
 
 export function formatFileSize(bytes: number) {
@@ -12,7 +13,7 @@ export async function extractText(file: File, onPdfNotice?: (notice: PdfNotice) 
   const ext = file.name.toLowerCase().split('.').pop()
   if (ext === 'pdf') return extractPdfText(file, onPdfNotice)
   if (ext === 'docx' || ext === 'doc') return extractDocxText(file)
-  if (ext === 'txt') return file.text()
+  if (ext === 'txt') return cleanForAts(await file.text())
   throw new Error('Formato não suportado')
 }
 
@@ -95,13 +96,50 @@ async function extractPdfText(file: File, onPdfNotice?: (notice: PdfNotice) => v
   }
   onPdfNotice?.({ unreadablePages, ocrPages })
   if (!pages.length) throw new Error('Não foi possível ler este PDF. Cole o texto do currículo ou tente outro arquivo.')
-  return pages.join('\n\n')
+  // O PDF entrega uma linha por linha visual; aqui cada bullet e cada parágrafo voltam a ser uma linha só.
+  return joinWrappedLines(pages.join('\n\n'))
+}
+
+/**
+ * Converte o HTML que o leitor de Word produz em texto de currículo: cada item de lista vira uma linha com hífen,
+ * cada parágrafo vira uma linha, títulos ganham uma linha em branco antes e tabelas são lidas célula a célula.
+ */
+export function htmlToCvText(html: string) {
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const out: string[] = []
+  const push = (text: string, marker = '') => text.split('\n').map(part => part.replace(/\s+/g, ' ').trim()).filter(Boolean).forEach(part => out.push(marker + part))
+  /** Texto do elemento, sem o das listas internas e com as quebras de linha manuais preservadas. */
+  const ownText = (element: Element) => {
+    const copy = element.cloneNode(true) as Element
+    copy.querySelectorAll('ul, ol').forEach(list => list.remove())
+    copy.querySelectorAll('br').forEach(br => br.replaceWith('\n'))
+    return copy.textContent || ''
+  }
+  const list = (element: Element) => Array.from(element.children).forEach(item => {
+    push(ownText(item), '- ')
+    Array.from(item.children).filter(child => /^(ul|ol)$/i.test(child.tagName)).forEach(list) // sublistas viram bullets também
+  })
+  const walk = (parent: Element) => Array.from(parent.children).forEach(element => {
+    const tag = element.tagName.toLowerCase()
+    if (tag === 'ul' || tag === 'ol') list(element)
+    else if (/^h[1-6]$/.test(tag)) {
+      if (out.length) out.push('')
+      push(ownText(element))
+    } else if (tag === 'p') push(ownText(element))
+    else if (tag === 'li') push(ownText(element), '- ')
+    else walk(element) // tabelas, linhas e células: lidas na ordem em que aparecem
+  })
+  walk(doc.body)
+  return out.join('\n')
 }
 
 async function extractDocxText(file: File): Promise<string> {
   const mammoth: any = (await import('mammoth')).default
   const arrayBuffer = await file.arrayBuffer()
-  const result = await mammoth.extractRawText({ arrayBuffer })
-  if (result.value && result.value.trim().length >= 50) return result.value.trim()
+  // A conversão com estrutura preserva as listas do Word; a de texto puro descartava os marcadores dos bullets.
+  let text = ''
+  try { text = cleanForAts(htmlToCvText((await mammoth.convertToHtml({ arrayBuffer })).value || '')) } catch { /* cai para o texto puro */ }
+  if (text.length < 50) text = cleanForAts(((await mammoth.extractRawText({ arrayBuffer })).value || '').replace(/\n{2,}/g, '\n'))
+  if (text.length >= 50) return text
   throw new Error('Documento sem texto extraível.')
 }

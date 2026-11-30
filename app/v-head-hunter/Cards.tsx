@@ -17,6 +17,8 @@ export interface RankingData {
   presentes: string[]; ausentes: string[]
   atencao: { rotulo: string; texto: string }[]
   blocos: { tipo: string; trecho: string; diagnostico: string }[]
+  /** Atribuições da vaga que o currículo não comprova, perguntadas ao candidato. */
+  perguntas: { atribuicao: string; pergunta: string }[]
 }
 /** Seleção de itens diagnosticados para a reescrita guiada por ATS. */
 export interface Picker { selected: string[]; toggle: (id: string) => void; disabled: boolean }

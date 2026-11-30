@@ -7,8 +7,10 @@ import { RankingCard, type RankingData } from './Cards'
 import Optimizer, { diagnosedItems } from './Optimizer'
 import { AccessCode, CvField, JobField, type JobSource } from './Fields'
 import type { AiAccess } from './useAiAccess'
+import type { ProfileBank } from './useProfileBank'
+import { bankEvidence } from '../../lib/profileBank'
 
-interface Props { hidden: boolean; ai: AiAccess; cv: string; setCv: (t: string) => void; job: string; setJob: (t: string) => void; jobSource: JobSource | null }
+interface Props { hidden: boolean; ai: AiAccess; bank: ProfileBank; cv: string; setCv: (t: string) => void; job: string; setJob: (t: string) => void; jobSource: JobSource | null }
 
 function localRanking(cv: string, job: string): RankingData {
   const r = smartAnalyze(cv, job, 'pt')
@@ -18,11 +20,11 @@ function localRanking(cv: string, job: string): RankingData {
     metricas: Object.values(r.metrics).map(m => ({ nome: m.label === 'Termos' ? 'Termos' : m.label, valor: m.val, total: m.total })),
     presentes: r.keywords.present, ausentes: r.keywords.missing,
     atencao: r.alerts.map(a => ({ rotulo: a.num, texto: a.text })),
-    blocos: [],
+    blocos: [], perguntas: [],
   }
 }
 
-export default function Ranking({ hidden, ai, cv, setCv, job, setJob, jobSource }: Props) {
+export default function Ranking({ hidden, ai, bank, cv, setCv, job, setJob, jobSource }: Props) {
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   // O resultado guarda o currículo e a vaga analisados, para a otimização usar os mesmos textos do diagnóstico.
@@ -36,8 +38,9 @@ export default function Ranking({ hidden, ai, cv, setCv, job, setJob, jobSource 
     try {
       if (ai.mode === 'none' || ai.locked) { setResult({ data: localRanking(cv, job), local: true, ...analysed }); return }
       setStatus('Gerando ranking…')
-      const data = await generateJson<RankingData>(ai, 'ranking', { vaga: job, curriculo: cv })
-      setResult({ data: { ...data, resumo: data.resumo ?? '', pontos_fortes: data.pontos_fortes ?? [], blocos: data.blocos ?? [] }, local: false, ...analysed }); setStatus('')
+      const context = bankEvidence(bank, cv)
+      const data = await generateJson<RankingData>(ai, 'ranking', { vaga: job, curriculo: cv, ...(context ? { banco_de_perfil: context } : {}) })
+      setResult({ data: { ...data, resumo: data.resumo ?? '', pontos_fortes: data.pontos_fortes ?? [], blocos: data.blocos ?? [], perguntas: data.perguntas ?? [] }, local: false, ...analysed }); setStatus('')
     } catch (error) {
       setStatus('Falha ao gerar o ranking. ' + (error as Error).message)
     } finally { setBusy(false) }
@@ -56,7 +59,7 @@ export default function Ranking({ hidden, ai, cv, setCv, job, setJob, jobSource 
 
   return <section className="vh-section" hidden={hidden}>
     <p className="vh-kicker">CANDIDATURAS</p><h2>Ranking CV × JD.</h2>
-    <div className="vh-lead"><p>Compare seu currículo com a descrição da vaga (Job Description) e veja as métricas de aderência, os termos presentes e ausentes e os pontos de atenção. Depois, marque o que deseja corrigir: todo item marcado é reescrito para ATS, mantendo os bullets do seu currículo e o limite de 2 páginas.</p></div>
+    <div className="vh-lead"><p>Compare seu currículo com a descrição da vaga (Job Description) e veja as métricas de aderência, os termos presentes e ausentes e os pontos de atenção. Depois, responda se já desempenhou as atribuições que faltam e marque o que deseja ajustar: só as linhas necessárias do seu currículo mudam, para receber as palavras-chave e se alinhar à vaga.</p></div>
     <form onSubmit={event => { event.preventDefault(); run() }}><fieldset disabled={busy || optimizing} className="vh-panel">
       <div className="vh-grid"><CvField cv={cv} setCv={setCv}/><JobField job={job} setJob={setJob} jobSource={jobSource}/></div>
       <AccessCode ai={ai}/>
@@ -70,7 +73,7 @@ export default function Ranking({ hidden, ai, cv, setCv, job, setJob, jobSource 
       {result.local
         ? <p className="vh-notice">{ai.locked ? 'Informe o código de acesso acima e gere o ranking de novo para liberar a reescrita guiada por ATS.' : 'A reescrita guiada por ATS usa IA, que ainda não foi ativada neste site.'}</p>
         : <Optimizer key={result.run} items={diagnosedItems(result.data)} selected={selected} setSelected={setSelected} busy={optimizing} setBusy={setOptimizing}
-            ranking={result.data} cv={result.cv} job={result.job} ai={ai} onApply={applyOptimized}/>}
+            ranking={result.data} cv={result.cv} job={result.job} ai={ai} bank={bank} onApply={applyOptimized}/>}
     </article>}
   </section>
 }
