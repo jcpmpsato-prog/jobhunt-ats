@@ -2,9 +2,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   activeFilterCount, applyFilters, brazilianStates, contractTypes, countries, dateLabel, defaultFilters, detectLevels, detectModel,
-  indeedUrl, labelOf, levels, linkedinUrl, noFilters, normalizeType, parseDate, postedOptions, sortOptions, workModels,
+  labelOf, levels, noFilters, normalizeType, parseDate, postedOptions, sortOptions, workModels,
   type RadarFilters, type RadarJob,
 } from '../../lib/jobFilters'
+import { siteCount, siteGroups } from '../../lib/jobSites'
 
 export interface PickedJob { title: string; url: string; description: string }
 
@@ -17,11 +18,13 @@ function plain(html: string) {
 
 const text = (value: unknown) => String(value ?? '').trim()
 
-/** Vaga vinda da busca na Remotive (função job-radar). */
+interface SourceStatus { nome: string; ok: boolean; total: number }
+
+/** Vaga vinda da busca nas fontes públicas (função job-radar). */
 function fromRadar(raw: Record<string, unknown>): RadarJob {
   return {
     title: text(raw.title), company: text(raw.company), location: text(raw.location), url: text(raw.url), description: text(raw.description),
-    source: text(raw.source) || 'Remotive', date: parseDate(raw.date), model: '', type: normalizeType(raw.type), salary: text(raw.salary),
+    source: text(raw.source) || 'Remotive', date: parseDate(raw.date), model: text(raw.model), type: normalizeType(raw.type), salary: text(raw.salary),
   }
 }
 
@@ -50,6 +53,7 @@ export default function Jobs({ hidden, onAnalyze }: { hidden: boolean; onAnalyze
   const [busy, setBusy] = useState(false)
   const [filters, setFilters] = useState<RadarFilters>(defaultFilters)
   const [restored, setRestored] = useState(false)
+  const [sourceStatus, setSourceStatus] = useState<SourceStatus[]>([])
 
   // Os filtros escolhidos ficam lembrados neste navegador.
   useEffect(() => {
@@ -79,17 +83,20 @@ export default function Jobs({ hidden, onAnalyze }: { hidden: boolean; onAnalyze
     }))
     set({ source: '' })
     setMessage('')
+    setSourceStatus([])
   }
 
   async function search() {
-    setBusy(true); setMessage('Consultando Remotive…'); setJobs([])
+    setBusy(true); setMessage('Consultando Gupy e Remotive…'); setJobs([]); setSourceStatus([])
     try {
       const res = await fetch('/.netlify/functions/job-radar?q=' + encodeURIComponent(query.trim()))
       if (!res.ok) throw new Error()
-      const list = (await res.json() as Record<string, unknown>[]).map(fromRadar)
+      const data = await res.json() as Record<string, unknown>[] | { vagas?: Record<string, unknown>[]; fontes?: SourceStatus[] }
+      const list = (Array.isArray(data) ? data : data.vagas ?? []).map(fromRadar)
       show(list)
-      if (!list.length) setMessage('Nenhuma oportunidade encontrada nesta busca.')
-    } catch { setMessage('Fonte indisponível. Você também pode abrir a busca no LinkedIn ou Indeed.') }
+      setSourceStatus(Array.isArray(data) ? [] : (data.fontes ?? []).map(fonte => ({ nome: text(fonte.nome), ok: Boolean(fonte.ok), total: Number(fonte.total) || 0 })))
+      if (!list.length) setMessage('Nenhuma vaga encontrada nas fontes consultadas. Tente outro termo ou use os atalhos abaixo para buscar direto nos sites.')
+    } catch { setMessage('As fontes não responderam agora. Use os atalhos abaixo para buscar direto nos sites.') }
     finally { setBusy(false) }
   }
 
@@ -101,11 +108,14 @@ export default function Jobs({ hidden, onAnalyze }: { hidden: boolean; onAnalyze
     undated ? `${undated} sem data de publicação ${undated === 1 ? 'ficou' : 'ficaram'} de fora do filtro de data.` : '',
     !shown.length ? 'Nenhuma passa pelos filtros atuais; ajuste ou limpe os filtros.' : '',
   ].filter(Boolean).join(' ')
+  const consulted = sourceStatus.length ? 'Fontes consultadas: ' + sourceStatus.map(fonte => fonte.ok ? `${fonte.nome} (${fonte.total})` : `${fonte.nome} (sem resposta agora)`).join(', ') + '.' : ''
+  const term = query.trim()
+  const groups = useMemo(() => siteGroups(term, filters), [term, filters])
 
   return <section className="vh-section" hidden={hidden}><p className="vh-kicker">OPORTUNIDADES</p><h2>Radar de vagas.</h2>
     <form className="vh-row" onSubmit={event => { event.preventDefault(); search() }}>
       <label>Cargo ou competência<input value={query} maxLength={120} onChange={event => setQuery(event.target.value)}/></label>
-      <button disabled={busy || !query.trim()}>Buscar na Remotive</button>
+      <button disabled={busy || !query.trim()}>{busy ? 'Buscando…' : 'Buscar vagas'}</button>
     </form>
 
     <fieldset className="vh-panel vh-filters">
@@ -129,12 +139,22 @@ export default function Jobs({ hidden, onAnalyze }: { hidden: boolean; onAnalyze
         <label className="vh-check"><input type="checkbox" checked={filters.includeGlobal} onChange={event => set({ includeGlobal: event.target.checked })}/>Incluir vagas remotas abertas a qualquer país</label>
         <button type="button" className="vh-ghost" disabled={!active} onClick={() => setFilters({ ...noFilters, includeGlobal: filters.includeGlobal, sort: filters.sort })}>Limpar filtros</button>
       </div>
-      <p className="vh-hint">Os filtros valem para a lista de vagas abaixo e para as buscas no LinkedIn e no Indeed. Regime e senioridade são lidos do texto da vaga; quando ele não informa, a vaga continua na lista.</p>
+      <p className="vh-hint">Os filtros valem para a lista de vagas e para os atalhos de busca nos sites. Regime e senioridade são lidos do texto da vaga; quando ele não informa, a vaga continua na lista.</p>
     </fieldset>
 
+    <section className="vh-panel vh-sites" aria-labelledby="vh-sites-title">
+      <h3 id="vh-sites-title">Buscar em {siteCount(groups)} sites</h3>
+      {term
+        ? <p className="vh-hint">Cada atalho abre em nova aba a busca por <strong>{term}</strong>, já com os filtros acima. A lista de vagas desta página vem da Gupy e da Remotive, que oferecem busca pública; os demais sites só permitem a consulta no próprio site.</p>
+        : <p className="vh-notice">Digite um cargo ou competência para liberar os atalhos.</p>}
+      {term && groups.map(group => <div key={group.title} className="vh-site-group">
+        <h4>{group.title} <small>({group.links.length})</small></h4>
+        <p className="vh-hint">{group.hint}</p>
+        <ul className="vh-site-links">{group.links.map(link => <li key={link.name}><a href={link.url} target="_blank" rel="noreferrer" data-via={link.via}>{link.name} ↗</a></li>)}</ul>
+      </div>)}
+    </section>
+
     <div className="vh-actions">
-      <a target="_blank" rel="noreferrer" href={linkedinUrl(query, filters)}>Buscar no LinkedIn ↗</a>
-      <a target="_blank" rel="noreferrer" href={indeedUrl(query, filters)}>Buscar no Indeed ↗</a>
       <label>Importar relatório JSON do Head Hunter Diário<input type="file" accept=".json" disabled={busy} onChange={async event => {
         const file = event.target.files?.[0]; event.target.value = ''; if (!file) return
         try {
@@ -149,7 +169,7 @@ export default function Jobs({ hidden, onAnalyze }: { hidden: boolean; onAnalyze
       <p>Os campos <code>data_publicacao</code>, <code>regime</code>, <code>tipo_contrato</code> e <code>salario</code> são opcionais. Sem a data, a vaga fica de fora quando o filtro de data está ativo.</p>
       <pre>{'{ "vagas": [{ "cargo": "Gerente de Projetos", "empresa": "Empresa", "local": "São Paulo, SP", "link": "https://...", "data_publicacao": "2026-11-28", "regime": "Híbrido", "descricao_completa": "..." }] }'}</pre>
     </details>
-    <p role="status">{message || summary}</p>
+    <p role="status">{message || [summary, consulted].filter(Boolean).join(' ')}</p>
 
     {shown.map(job => {
       const model = detectModel(job)

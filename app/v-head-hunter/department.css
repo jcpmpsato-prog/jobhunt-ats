@@ -401,3 +401,45 @@ html:has(.vh-manual[open]) { overflow: hidden; }
 .vh-filters .vh-hint { margin-top: 12px; max-width: 80ch; }
 .vh-tags { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 10px 0 0; padding: 0; list-style: none; }
 .vh-tags li { padding: 3px 10px; background: var(--tint); border: 1px solid var(--line); border-radius: 999px; font-size: .8rem; color: var(--muted); }
+
+/* Leitura rápida dos relatórios: frase-resumo, indicadores, números e próximo passo */
+.vh-rlead { margin: 0 0 18px; max-width: 62ch; font-size: clamp(1.05rem, 1.6vw, 1.25rem); font-weight: 700; line-height: 1.4; color: var(--ink); }
+.vh-meters { display: grid; gap: 14px 18px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 18px; }
+.vh-meter { padding: 14px 16px; background: #fff; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, .06); }
+.vh-meter > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.vh-meter strong { font-size: .86rem; line-height: 1.3; color: #0f172a; }
+.vh-meter span { font-size: 1.45rem; font-weight: 800; line-height: 1; color: var(--accent); white-space: nowrap; }
+.vh-meter span small { margin-left: 1px; font-size: .7rem; font-weight: 600; color: var(--muted); }
+.vh-meter .vh-track { height: 9px; }
+.vh-meter .vh-track i { background: var(--bar); }
+.vh-meter em { display: block; margin-top: 7px; font-size: .8rem; font-style: normal; color: var(--muted); }
+.vh-rcard p, .vh-rcard ul { line-height: 1.5; }
+.vh-next { margin: 18px 0 0; padding: 16px 20px; background: var(--accent); border-radius: 14px; font-size: 1.02rem; font-weight: 700; line-height: 1.45; color: #fff; }
+.vh-next strong { display: block; margin-bottom: 4px; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .82); }
+
+.vh-rank-score .vh-rank-lead { display: block; margin-top: 10px; max-width: 58ch; font-size: 1rem; font-weight: 500; line-height: 1.45; color: #334155; }
+.vh-rank-score .vh-rank-goal { display: block; margin-top: 8px; font-size: .9rem; font-weight: 700; color: var(--ink); }
+.vh-stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0 0 24px; padding: 0; list-style: none; }
+.vh-stats li { padding: 14px 16px; background: var(--paper); border-radius: 12px; font-size: .8rem; line-height: 1.35; color: var(--muted); }
+.vh-stats strong { display: block; margin-bottom: 4px; font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+.vh-proj + .vh-stats { margin: 22px 0 0; }
+.vh-stats + .vh-notice, .vh-notice + .vh-notice { margin-top: 12px; }
+.vh .vh-rank h5.vh-text-good { color: #15803d; }
+.vh-strengths { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: .95rem; line-height: 1.5; color: #334155; }
+.vh-strengths li { position: relative; padding-left: 26px; }
+.vh-strengths li::before { content: ""; position: absolute; left: 3px; top: .38em; width: 11px; height: 6px; border-left: 2.5px solid #16a34a; border-bottom: 2.5px solid #16a34a; transform: rotate(-45deg); }
+.vh-opt .vh-actions + .vh-hint { margin-top: 10px; max-width: 80ch; }
+
+/* Radar: atalhos de busca em todos os sites acompanhados */
+.vh-sites { margin-top: 20px; }
+.vh .vh-sites h3 { margin: 0 0 8px; font-size: 1.15rem; }
+.vh-sites > .vh-hint { max-width: 86ch; }
+.vh-site-group { margin-top: 18px; }
+.vh .vh-site-group h4 { margin: 0; font-size: .82rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.vh-site-group h4 small { font-weight: 600; letter-spacing: 0; color: var(--muted); }
+.vh-site-group .vh-hint { margin-top: 2px; }
+.vh-site-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.vh-site-links a { display: inline-block; padding: 8px 13px; background: var(--surface); border: 1px solid var(--field-line); border-radius: 999px; font-size: .88rem; font-weight: 650; color: var(--ink); text-decoration: none; }
+.vh-site-links a:hover { background: var(--select); border-color: var(--select-line); }
+.vh-site-links a[data-via=direta] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.vh-site-links a[data-via=direta]:hover { background: var(--ink-hover); }

@@ -1,7 +1,9 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { generateJson } from './ai'
 import { level, type RankingData } from './Cards'
+import { bulletOutline, cleanForAts, countBullets, countWords } from '../../lib/cvText'
+import { cvFileName, downloadCv, measureCv } from './cvFile'
 import type { AiAccess } from './useAiAccess'
 
 /** Um ponto diagnosticado no ranking que o usuário pode mandar reescrever. */
@@ -17,30 +19,7 @@ export function diagnosedItems(data: RankingData): DiagItem[] {
 
 interface Rewrite { id: string; original: string; otimizado: string; justificativa_ats: string }
 interface Optimization { novo_score_estimado: number; itens_reescritos: Rewrite[]; cv_completo_atualizado: string }
-
-const pictographs = new RegExp('\\p{Extended_Pictographic}|\\uFE0F', 'gu')
-
-/** Deixa o texto no formato que os parsers de ATS leem sem erro: sem ícones, marcadores especiais ou espaços exóticos. */
-export function cleanForAts(text: string) {
-  return text
-    .normalize('NFC')
-    .replace(/\r\n?/g, '\n')
-    .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, '') // caracteres invisíveis
-    .replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000\t]/g, ' ') // espaços exóticos e tabulações
-    .replace(/[\u2018\u2019\u201A\u2032]/g, "'") // aspas simples tipográficas
-    .replace(/[\u201C\u201D\u201E\u2033\u00AB\u00BB]/g, '"') // aspas duplas tipográficas
-    .replace(/[\u2010-\u2015\u2212]/g, '-') // travessões e hifens especiais
-    .replace(/\u2026/g, '...') // reticências em um só caractere
-    .replace(/\*\*/g, '') // negrito em markdown
-    .replace(/^ *[\u2022\u25CF\u25CB\u25E6\u25AA\u25AB\u25A0\u25A1\u25C6\u25C7\u25BA\u25B6\u27A4\u2794\u2192\u2713\u2714\u2605\u2606\u00B7\u2219\u2023\u2043*] */gm, '- ') // marcadores no início da linha
-    .replace(/ *[\u2022\u00B7\u2219] */g, ', ') // separadores no meio da linha
-    .replace(/[\u2500-\u259F]/g, '') // linhas e caixas
-    .replace(pictographs, '') // ícones e emojis
-    .replace(/ +$/gm, '')
-    .replace(/ {2,}/g, ' ')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-}
+interface Fit { pages: number; size: number }
 
 function normalize(raw: Optimization, previous: number): Optimization {
   const score = Math.round(Number(raw?.novo_score_estimado))
@@ -56,6 +35,22 @@ function normalize(raw: Optimization, previous: number): Optimization {
     })),
     cv_completo_atualizado: updated,
   }
+}
+
+async function fitOf(text: string): Promise<Fit | null> {
+  try { return await measureCv(text) } catch { return null }
+}
+
+/** O que a resposta deixou de cumprir: item marcado sem reescrita, bullets diferentes do original ou mais de 2 páginas. */
+async function review(result: Optimization, chosen: DiagItem[], originalBullets: number) {
+  const issues: string[] = []
+  const skipped = chosen.filter(item => !result.itens_reescritos.some(done => done.id === item.id && done.otimizado)).map(item => item.id)
+  if (skipped.length) issues.push(`Itens selecionados que ficaram sem trecho otimizado: ${skipped.join(', ')}. Todos os itens selecionados devem ser reescritos.`)
+  const bullets = countBullets(result.cv_completo_atualizado)
+  if (originalBullets > 0 && bullets !== originalBullets) issues.push(`O currículo devolvido tinha ${bullets} bullets e o original tem ${originalBullets}. A quantidade deve ser igual, em cada bloco.`)
+  const fit = await fitOf(result.cv_completo_atualizado)
+  if (fit && fit.pages > 2) issues.push(`O currículo devolvido tinha ${countWords(result.cv_completo_atualizado)} palavras e passou de 2 páginas. O limite é de 900 palavras.`)
+  return issues
 }
 
 interface OptimizerProps {
@@ -74,25 +69,47 @@ interface OptimizerProps {
 export default function Optimizer({ items, selected, setSelected, busy, setBusy, ranking, cv, job, ai, onApply }: OptimizerProps) {
   const [status, setStatus] = useState('')
   const [result, setResult] = useState<Optimization | null>(null)
+  const [asked, setAsked] = useState<DiagItem[]>([])
   const [finalCv, setFinalCv] = useState('')
   const [note, setNote] = useState('')
+  const [fit, setFit] = useState<Fit | null>(null)
   const count = selected.length
   const allSelected = items.length > 0 && count === items.length
+  const originalBullets = useMemo(() => countBullets(cv), [cv])
+
+  // Páginas do arquivo final, recalculadas quando o texto muda.
+  useEffect(() => {
+    if (!finalCv.trim()) { setFit(null); return }
+    let current = true
+    const timer = setTimeout(async () => { const measured = await fitOf(finalCv); if (current) setFit(measured) }, 350)
+    return () => { current = false; clearTimeout(timer) }
+  }, [finalCv])
 
   async function run() {
     const chosen = items.filter(item => selected.includes(item.id))
     if (!chosen.length || busy) return
     setBusy(true); setStatus('Reescrevendo os pontos selecionados…'); setResult(null); setNote('')
     try {
-      const raw = await generateJson<Optimization>(ai, 'otimizacao', {
-          score_anterior: ranking.nota,
-          metricas_anteriores: ranking.metricas,
-          itens_selecionados: chosen.map(item => ({ id: item.id, tipo: item.kind === 'termo' ? 'palavra-chave ausente' : item.kind === 'atencao' ? 'ponto de atenção' : item.label, descricao: item.kind === 'termo' ? item.label : item.detail, trecho_do_curriculo: item.excerpt })),
-          vaga: job,
-          curriculo: cv,
-        })
-      const clean = normalize(raw, ranking.nota)
-      setResult(clean); setFinalCv(clean.cv_completo_atualizado); setStatus('')
+      const evidence = {
+        score_anterior: ranking.nota,
+        metricas_anteriores: ranking.metricas,
+        itens_selecionados: chosen.map(item => ({ id: item.id, tipo: item.kind === 'termo' ? 'palavra-chave ausente' : item.kind === 'atencao' ? 'ponto de atenção' : item.label, descricao: item.kind === 'termo' ? item.label : item.detail, trecho_do_curriculo: item.excerpt })),
+        bullets_no_original: originalBullets,
+        estrutura_de_bullets: bulletOutline(cv),
+        vaga: job,
+        curriculo: cv,
+      }
+      let best = normalize(await generateJson<Optimization>(ai, 'otimizacao', evidence), ranking.nota)
+      const issues = await review(best, chosen, originalBullets)
+      if (issues.length) {
+        // Uma segunda rodada, só quando a primeira não cumpriu as regras de estrutura.
+        setStatus('Conferindo o resultado: ajustando para cobrir todos os itens marcados, manter os bullets do original e caber em 2 páginas…')
+        try {
+          const second = normalize(await generateJson<Optimization>(ai, 'otimizacao', { ...evidence, correcao_necessaria: issues.join(' ') }), ranking.nota)
+          if ((await review(second, chosen, originalBullets)).length <= issues.length) best = second
+        } catch { /* a primeira resposta continua valendo */ }
+      }
+      setAsked(chosen); setResult(best); setFinalCv(best.cv_completo_atualizado); setStatus('')
     } catch (error) {
       setStatus('Falha ao otimizar. ' + (error as Error).message)
     } finally { setBusy(false) }
@@ -103,21 +120,25 @@ export default function Optimizer({ items, selected, setSelected, busy, setBusy,
     catch { setNote('O navegador bloqueou a cópia. Selecione o texto e copie manualmente.') }
   }
 
-  function download() {
-    const url = URL.createObjectURL(new Blob([finalCv], { type: 'text/plain;charset=utf-8' }))
-    const link = document.createElement('a')
-    link.href = url; link.download = 'CV-otimizado-ATS.txt'; link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 10000)
-    setNote('Arquivo CV-otimizado-ATS.txt baixado.')
+  async function download(format: 'pdf' | 'docx' | 'txt') {
+    try {
+      const file = await downloadCv(format, finalCv)
+      setNote(`Arquivo ${cvFileName}.${format} baixado${file ? `: ${file.pages} ${file.pages === 1 ? 'página' : 'páginas'}, fonte ${String(file.size).replace('.', ',')}` : ''}.`)
+    } catch { setNote('Falha ao gerar o arquivo. O texto continua disponível acima para copiar.') }
   }
 
+  const rewriteOf = (id: string) => result?.itens_reescritos.find(item => item.id === id && item.otimizado)
   const applied = result?.itens_reescritos.filter(item => item.otimizado) ?? []
+  const extras = applied.filter(item => !asked.some(source => source.id === item.id))
+  const done = asked.filter(item => rewriteOf(item.id)).length
   const pending = (finalCv.match(/\[[^\[\]\n]{1,20}\]/g) || []).length
   const delta = result ? result.novo_score_estimado - ranking.nota : 0
+  const bullets = countBullets(finalCv), words = countWords(finalCv)
+  const sameBullets = originalBullets === 0 || bullets === originalBullets
 
   return <div className="vh-rank vh-opt">
     <h4>Otimização seletiva para ATS</h4>
-    <p className="vh-opt-hint">Marque acima os termos ausentes, os pontos de atenção e os blocos do currículo que deseja reescrever. Só os itens marcados são alterados; o restante do currículo é mantido.</p>
+    <p className="vh-opt-hint">Marque acima os termos ausentes, os pontos de atenção e os blocos do currículo que deseja reescrever. Todo item marcado é reescrito; o restante do currículo é mantido. A nova versão conserva a quantidade de bullets do original, cabe em 2 páginas e não usa tabelas, colunas nem linhas.</p>
     <div className="vh-opt-bar">
       <button type="button" className="vh-ghost" disabled={busy || !items.length} onClick={() => setSelected(allSelected ? [] : items.map(item => item.id))}>{allSelected ? 'Desmarcar todos' : 'Selecionar todos'}</button>
       <span className="vh-opt-count" aria-live="polite">{count === 0 ? 'Nenhum item selecionado' : count === 1 ? '1 item selecionado' : count + ' itens selecionados'}</span>
@@ -133,23 +154,38 @@ export default function Optimizer({ items, selected, setSelected, busy, setBusy,
           <div><small>Novo score estimado</small><div className={'vh-score vh-score-' + level(result.novo_score_estimado).tone}>{result.novo_score_estimado}%</div></div>
           <p><strong>{delta > 0 ? `+${delta} pontos` : delta < 0 ? `${delta} pontos` : 'Sem mudança na nota'}</strong>É uma estimativa da IA, não uma medição. Gere o ranking de novo com o currículo atualizado para conferir.</p>
         </div>
+        <ul className="vh-stats">
+          <li><strong className={'vh-text-' + (done === asked.length ? 'good' : 'mid')}>{done} de {asked.length}</strong>Itens marcados reescritos</li>
+          <li><strong className={'vh-text-' + (sameBullets ? 'good' : 'low')}>{originalBullets > 0 ? `${originalBullets} → ${bullets}` : bullets}</strong>{originalBullets > 0 ? 'Bullets: original → nova versão' : 'Bullets na nova versão'}</li>
+          <li><strong className={'vh-text-' + (words <= 900 ? 'good' : 'mid')}>{words}</strong>Palavras (ideal: até 900)</li>
+          <li><strong className={'vh-text-' + (!fit || fit.pages <= 2 ? 'good' : 'low')}>{fit ? fit.pages : '…'}</strong>{fit ? `${fit.pages === 1 ? 'Página' : 'Páginas'} no arquivo, fonte ${String(fit.size).replace('.', ',')}` : 'Páginas no arquivo'}</li>
+        </ul>
+        {!sameBullets && <p className="vh-notice">A nova versão tem {bullets} bullets e o seu currículo original tem {originalBullets}. Ajuste o texto abaixo ou clique em otimizar de novo para igualar.</p>}
+        {fit && fit.pages > 2 && <p className="vh-notice">Com este texto o arquivo passa de 2 páginas, mesmo na menor fonte. Encurte o texto abaixo; o ideal é ficar em até 900 palavras.</p>}
       </section>
 
       <section><h5>Antes e depois</h5>
-        {result.itens_reescritos.length === 0 && <p className="vh-hint">A IA não devolveu trechos reescritos.</p>}
-        {result.itens_reescritos.map((item, i) => {
-          const source = items.find(candidate => candidate.id === item.id)
-          return <article className="vh-diff" key={i}>
-            <h6>{source ? (source.kind === 'termo' ? 'Termo ausente: ' + source.label : source.label) : 'Trecho reescrito'}</h6>
-            {item.otimizado
+        {asked.map(source => {
+          const item = rewriteOf(source.id)
+          return <article className="vh-diff" key={source.id}>
+            <h6>{source.kind === 'termo' ? 'Termo ausente: ' + source.label : source.label}</h6>
+            {item
               ? <div className="vh-diff-cols">
                   <div className="vh-before"><small>Antes</small>{item.original || 'Trecho novo: não existia no currículo.'}</div>
                   <div className="vh-after"><small>Depois</small>{item.otimizado}</div>
                 </div>
-              : <p className="vh-notice">Não incorporado ao currículo, para não inventar fatos.</p>}
-            {item.justificativa_ats && <p>{item.justificativa_ats}</p>}
+              : <p className="vh-hint">Este trecho não voltou na resposta desta rodada. Clique em otimizar de novo para repetir a reescrita.</p>}
+            {item?.justificativa_ats && <p>{item.justificativa_ats}</p>}
           </article>
         })}
+        {extras.map((item, i) => <article className="vh-diff" key={'extra-' + i}>
+          <h6>Trecho reescrito</h6>
+          <div className="vh-diff-cols">
+            <div className="vh-before"><small>Antes</small>{item.original || 'Trecho novo: não existia no currículo.'}</div>
+            <div className="vh-after"><small>Depois</small>{item.otimizado}</div>
+          </div>
+          {item.justificativa_ats && <p>{item.justificativa_ats}</p>}
+        </article>)}
       </section>
 
       <section><h5>CV completo atualizado</h5>
@@ -157,9 +193,14 @@ export default function Optimizer({ items, selected, setSelected, busy, setBusy,
           <textarea className="vh-opt-cv" value={finalCv} spellCheck={false} onChange={event => setFinalCv(event.target.value)}/></label>
         {pending > 0 && <p className="vh-notice">{pending === 1 ? 'Há 1 campo entre colchetes' : `Há ${pending} campos entre colchetes`} para preencher com os seus números reais, como [X%] ou [N], antes de enviar o currículo.</p>}
         <div className="vh-actions">
+          <button type="button" disabled={!finalCv.trim()} onClick={() => download('docx')}>Baixar CV em Word</button>
+          <button type="button" disabled={!finalCv.trim()} onClick={() => download('pdf')}>Baixar CV em PDF</button>
+          <button type="button" className="vh-ghost" disabled={!finalCv.trim()} onClick={() => download('txt')}>Baixar em texto (.txt)</button>
+        </div>
+        <p className="vh-hint">Os arquivos saem em uma coluna, fonte padrão, sem tabelas, linhas, ícones, cabeçalho ou rodapé, com a fonte ajustada para caber em 2 páginas. Na maioria dos ATS, envie o Word; use o PDF quando a vaga pedir PDF.</p>
+        <div className="vh-actions">
           <button type="button" className="vh-ghost" disabled={!applied.length} onClick={() => copy(applied.map(item => item.otimizado).join('\n\n'), 'Trechos reescritos copiados.')}>Copiar apenas trechos reescritos</button>
-          <button type="button" onClick={() => copy(finalCv, 'CV completo copiado.')}>Copiar CV completo atualizado</button>
-          <button type="button" onClick={download}>Baixar CV otimizado (.txt)</button>
+          <button type="button" className="vh-ghost" onClick={() => copy(finalCv, 'CV completo copiado.')}>Copiar CV completo atualizado</button>
           <button type="button" className="vh-ghost" onClick={() => onApply(finalCv)}>Usar esta versão no ranking</button>
         </div>
         <p role="status">{note}</p>

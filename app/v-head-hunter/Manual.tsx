@@ -50,6 +50,7 @@ export default function Manual({ open, onClose }: { open: boolean; onClose: () =
           <li>Em <a href="#audios" onClick={onClose}>Áudios e transcrições</a>, analise a transcrição de uma entrevista gravada.</li>
         </ol>
         <p>O currículo, a vaga e a transcrição que você informar em uma atividade aparecem nas outras, enquanto a página estiver aberta. Cada resultado é exibido na tela e pode ser baixado em PDF ou Word.</p>
+        <p>Os relatórios são feitos para leitura rápida: cada seção abre com uma frase-resumo, mostra indicadores de 0 a 100 em barras, traz cartões curtos e termina com um próximo passo. O PDF e o Word baixados seguem o mesmo formato visual da tela.</p>
       </section>
 
       <section id="manual-comunidade">
@@ -68,14 +69,16 @@ export default function Manual({ open, onClose }: { open: boolean; onClose: () =
       <section id="manual-radar">
         <h3>Radar de vagas</h3>
         <ol>
-          <li>Digite um cargo ou competência e clique em “Buscar na Remotive”.</li>
+          <li>Digite um cargo ou competência e clique em “Buscar vagas”. A lista traz as vagas da Gupy e da Remotive, e a página informa quantas vieram de cada fonte.</li>
           <li>Ajuste os filtros: país, estado, cidade, data de publicação, regime, senioridade e contrato. A lista se atualiza na hora.</li>
-          <li>Use “Buscar no LinkedIn” e “Buscar no Indeed” para abrir a mesma busca, com os mesmos filtros, nessas plataformas.</li>
+          <li>Em “Buscar em 42 sites”, clique no site desejado para abrir a mesma busca, com os mesmos filtros, em uma nova aba.</li>
           <li>Em cada vaga encontrada, “Ver anúncio” abre a página original e “Analisar com meu CV” leva a descrição para o Ranking CV × JD.</li>
         </ol>
         <dl>
           <dt>Como os filtros funcionam</dt>
           <dd>Local e data usam os campos da vaga: se ela não informa, fica de fora quando o filtro está ativo, e a página diz quantas ficaram sem data. Regime e senioridade são lidos do título e da descrição; quando o texto não informa, a vaga continua na lista. Os filtros escolhidos ficam lembrados neste navegador.</dd>
+          <dt>Buscar em 42 sites</dt>
+          <dd>Há um atalho para cada portal de vagas, sistema de recrutamento (ATS), consultoria e empresa acompanhados. Os botões escuros abrem a busca do próprio site (LinkedIn, Indeed, Google for Jobs, Gupy, Vagas.com e Catho). Os botões claros abrem uma busca no Google restrita às páginas de vagas daquele site, porque cada empresa tem a sua página dentro do ATS. Esses sites não permitem consulta automática; por isso as vagas deles aparecem no próprio site, e não na lista desta página.</dd>
           <dt>Vagas remotas abertas a qualquer país</dt>
           <dd>A Remotive só lista vagas remotas, muitas restritas a um país ou região. Com a caixa marcada, as vagas “Worldwide” aparecem mesmo com um país escolhido. Para o Brasil, entram também as vagas abertas à América Latina e às Américas.</dd>
           <dt>Importar relatório JSON do Head Hunter Diário</dt>
@@ -103,7 +106,8 @@ export default function Manual({ open, onClose }: { open: boolean; onClose: () =
           <li>Cole a descrição completa da vaga e clique em “Gerar ranking”.</li>
         </ol>
         <dl>
-          <dt>Métricas de Aderência</dt><dd>A compatibilidade de 0 a 100% e as barras de Requisitos, Experiência, Termos e Formação.</dd>
+          <dt>Métricas de Aderência</dt><dd>A compatibilidade de 0 a 100%, quantos pontos faltam para a próxima faixa e as barras de Requisitos, Experiência, Termos e Formação.</dd>
+          <dt>O que já joga a seu favor</dt><dd>Os pontos do seu currículo que mais contam para esta vaga.</dd>
           <dt>Termos presentes e ausentes</dt><dd>O vocabulário da vaga encontrado no currículo, em verde, e o que falta, em vermelho.</dd>
           <dt>Pontos de atenção</dt><dd>O que pode reprovar o currículo na triagem, em ordem de gravidade.</dd>
         </dl>
@@ -111,13 +115,15 @@ export default function Manual({ open, onClose }: { open: boolean; onClose: () =
         <p>Depois do ranking, você pode pedir a reescrita do currículo para ATS:</p>
         <ol>
           <li>Marque as caixas dos termos ausentes, dos pontos de atenção e dos blocos do currículo que deseja corrigir, ou use “Selecionar todos”.</li>
-          <li>Clique em “Otimizar pontos selecionados para ATS”. Só os itens marcados são reescritos; o restante do currículo é mantido.</li>
-          <li>Confira a projeção da nova nota, o antes e depois de cada trecho e o CV completo atualizado.</li>
+          <li>Clique em “Otimizar pontos selecionados para ATS”. Todo item marcado é reescrito; o restante do currículo é mantido.</li>
+          <li>Confira a projeção da nova nota, os contadores (itens reescritos, bullets, palavras e páginas), o antes e depois de cada trecho e o CV completo atualizado.</li>
           <li>Preencha os campos entre colchetes, como [X%] ou [N], com os seus números reais. Eles aparecem quando o currículo original não trazia o resultado.</li>
-          <li>Copie os trechos, copie o CV completo ou baixe o arquivo .txt. “Usar esta versão no ranking” leva o texto para o campo do currículo, para você gerar o ranking de novo e conferir a nota.</li>
+          <li>Baixe o currículo em Word, PDF ou texto, ou copie o conteúdo. “Usar esta versão no ranking” leva o texto para o campo do currículo, para você gerar o ranking de novo e conferir a nota.</li>
         </ol>
         <dl>
-          <dt>Termo “não incorporado”</dt><dd>A reescrita não inventa experiência. Se o currículo não sustenta uma palavra-chave da vaga, ela fica de fora e a justificativa diz o que confirmar.</dd>
+          <dt>Regras da reescrita</dt><dd>A nova versão mantém a mesma quantidade de bullets do seu currículo, em cada experiência, e cabe em 2 páginas. Quando a primeira resposta da IA foge dessas regras ou deixa um item marcado sem reescrita, o site pede a correção sozinho, uma vez. Se ainda sobrar diferença, os contadores mostram onde ajustar.</dd>
+          <dt>Palavra-chave que o currículo não cita</dt><dd>Ela entra na linha de competências e, havendo experiência relacionada, no bullet mais próximo. A reescrita não inventa empresa, cargo, data, certificação nem número; confira se cada termo incluído corresponde à sua experiência antes de enviar.</dd>
+          <dt>Arquivos do currículo</dt><dd>Word e PDF saem em uma coluna, com fonte padrão, títulos em negrito e marcadores com hífen, sem tabelas, linhas, ícones, cabeçalho ou rodapé. A fonte é ajustada entre 11 e 9 para o texto caber em 2 páginas. Na maioria dos ATS, envie o Word; use o PDF quando a vaga pedir PDF.</dd>
           <dt>Novo score estimado</dt><dd>É uma projeção da IA, não uma garantia de aprovação em nenhum sistema. Gere o ranking de novo com o currículo atualizado para medir.</dd>
         </dl>
       </section>
@@ -167,8 +173,8 @@ export default function Manual({ open, onClose }: { open: boolean; onClose: () =
           <dd>Foram muitas análises em pouco tempo, ou o serviço de IA está ocupado. Aguarde alguns minutos e gere de novo; as seções concluídas permanecem na tela.</dd>
           <dt>O texto do currículo saiu embaralhado ou incompleto</dt>
           <dd>Acontece com PDFs em colunas ou escaneados. Corrija o texto no campo “Currículo revisado” antes de gerar, ou envie o currículo em DOCX ou TXT.</dd>
-          <dt>“Fonte indisponível” no Radar</dt>
-          <dd>A Remotive não respondeu. Tente mais tarde ou use os atalhos do LinkedIn e do Indeed.</dd>
+          <dt>“As fontes não responderam” ou “sem resposta agora” no Radar</dt>
+          <dd>A Gupy ou a Remotive não respondeu naquele momento. Busque de novo em instantes ou use os atalhos de “Buscar em 42 sites”.</dd>
           <dt>“Arquivo inválido” ao importar o JSON</dt>
           <dd>O arquivo precisa ser o JSON da rodada do Head Hunter Diário, com a lista <code>vagas</code>.</dd>
         </dl>

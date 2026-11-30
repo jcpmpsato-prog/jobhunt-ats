@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { smartAnalyze } from '../../lib/analyzer'
 import { generateJson } from './ai'
 import { downloadReport } from './report'
-import { RankingCard, rankingText, type RankingData } from './Cards'
+import { RankingCard, type RankingData } from './Cards'
 import Optimizer, { diagnosedItems } from './Optimizer'
 import { AccessCode, CvField, JobField, type JobSource } from './Fields'
 import type { AiAccess } from './useAiAccess'
@@ -14,6 +14,7 @@ function localRanking(cv: string, job: string): RankingData {
   const r = smartAnalyze(cv, job, 'pt')
   return {
     titulo: r.jobTitle, nota: r.score,
+    resumo: '', pontos_fortes: (r.strengths as unknown[]).map(point => String(point ?? '').trim()).filter(Boolean).slice(0, 3),
     metricas: Object.values(r.metrics).map(m => ({ nome: m.label === 'Termos' ? 'Termos' : m.label, valor: m.val, total: m.total })),
     presentes: r.keywords.present, ausentes: r.keywords.missing,
     atencao: r.alerts.map(a => ({ rotulo: a.num, texto: a.text })),
@@ -36,7 +37,7 @@ export default function Ranking({ hidden, ai, cv, setCv, job, setJob, jobSource 
       if (ai.mode === 'none' || ai.locked) { setResult({ data: localRanking(cv, job), local: true, ...analysed }); return }
       setStatus('Gerando ranking…')
       const data = await generateJson<RankingData>(ai, 'ranking', { vaga: job, curriculo: cv })
-      setResult({ data: { ...data, blocos: data.blocos ?? [] }, local: false, ...analysed }); setStatus('')
+      setResult({ data: { ...data, resumo: data.resumo ?? '', pontos_fortes: data.pontos_fortes ?? [], blocos: data.blocos ?? [] }, local: false, ...analysed }); setStatus('')
     } catch (error) {
       setStatus('Falha ao gerar o ranking. ' + (error as Error).message)
     } finally { setBusy(false) }
@@ -50,12 +51,12 @@ export default function Ranking({ hidden, ai, cv, setCv, job, setJob, jobSource 
 
   async function download(format: 'pdf' | 'docx') {
     if (!result) return
-    try { await downloadReport(format, 'Ranking CV × JD', rankingText(result.data)) } catch { setStatus('Falha ao exportar. O ranking continua disponível na tela.') }
+    try { await downloadReport(format, { title: 'Ranking CV × JD', subtitle: result.data.titulo, blocks: [{ kind: 'ranking', data: result.data, local: result.local }] }) } catch { setStatus('Falha ao exportar. O ranking continua disponível na tela.') }
   }
 
   return <section className="vh-section" hidden={hidden}>
     <p className="vh-kicker">CANDIDATURAS</p><h2>Ranking CV × JD.</h2>
-    <div className="vh-lead"><p>Compare seu currículo com a descrição da vaga (Job Description) e veja as métricas de aderência, os termos presentes e ausentes e os pontos de atenção. Depois, marque o que deseja corrigir e peça a reescrita otimizada para ATS.</p></div>
+    <div className="vh-lead"><p>Compare seu currículo com a descrição da vaga (Job Description) e veja as métricas de aderência, os termos presentes e ausentes e os pontos de atenção. Depois, marque o que deseja corrigir: todo item marcado é reescrito para ATS, mantendo os bullets do seu currículo e o limite de 2 páginas.</p></div>
     <form onSubmit={event => { event.preventDefault(); run() }}><fieldset disabled={busy || optimizing} className="vh-panel">
       <div className="vh-grid"><CvField cv={cv} setCv={setCv}/><JobField job={job} setJob={setJob} jobSource={jobSource}/></div>
       <AccessCode ai={ai}/>
