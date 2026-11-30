@@ -8,6 +8,8 @@ import ReverseJD from './ReverseJD'
 import Directory from './Directory'
 import Settings from './Settings'
 import Manual from './Manual'
+import Profile from './Profile'
+import { useProfileBank } from './useProfileBank'
 import { useAiAccess } from './useAiAccess'
 
 interface TrackInfo {
@@ -29,11 +31,12 @@ type Track = keyof typeof tracks
 const views = [
   { id: 'inicio', label: 'Início', hint: 'Visão geral do departamento' },
   { id: 'comunidade', label: 'Comunidade', hint: 'Especialidades, busca e inscrição' },
-  { id: 'radar', label: 'Radar de vagas', hint: 'Remotive, LinkedIn e Indeed' },
+  { id: 'radar', label: 'Radar de vagas', hint: 'Gupy, Remotive e atalhos para 42 sites' },
   { id: 'engenharia', label: 'Engenharia reversa da vaga', hint: 'Pesos ATS, dor do gestor e scorecard' },
-  { id: 'ranking', label: 'Ranking CV × JD', hint: 'Aderência, termos e pontos de atenção' },
+  { id: 'ranking', label: 'Ranking CV × JD', hint: 'Aderência, perguntas e ajuste do currículo' },
   { id: 'estudio', label: 'Estúdio de entrevistas', hint: 'Preparação e revisão' },
   { id: 'audios', label: 'Áudios e transcrições', hint: 'Análise de entrevistas gravadas' },
+  { id: 'perfil', label: 'Banco de perfil', hint: 'Seus currículos e fatos confirmados' },
 ] as const
 type View = (typeof views)[number]['id']
 const manualHashes = ['manual', 'ajuda']
@@ -54,6 +57,7 @@ export default function Department() {
   const [transcript, setTranscript] = useState('')
   const [jobSource, setJobSource] = useState<{ title: string; url: string } | null>(null)
   const ai = useAiAccess()
+  const bank = useProfileBank()
   const main = useRef<HTMLElement>(null)
   const menu = useRef<HTMLElement>(null)
   const owner = useRef<HTMLDivElement>(null)
@@ -148,8 +152,9 @@ export default function Department() {
 
       <Jobs hidden={view !== 'radar'} onAnalyze={analyze}/>
       <ReverseJD hidden={view !== 'engenharia'} ai={ai} job={job} setJob={setJob} jobSource={jobSource}/>
-      <Ranking hidden={view !== 'ranking'} ai={ai} cv={cv} setCv={setCv} job={job} setJob={setJob} jobSource={jobSource}/>
+      <Ranking hidden={view !== 'ranking'} ai={ai} bank={bank} cv={cv} setCv={setCv} job={job} setJob={setJob} jobSource={jobSource}/>
       <Studio hidden={view !== 'estudio'} ai={ai} cv={cv} setCv={setCv} job={job} setJob={setJob} jobSource={jobSource} transcript={transcript} setTranscript={setTranscript}/>
+      <Profile hidden={view !== 'perfil'} bank={bank} cv={cv} setCv={setCv}/>
       <Audio hidden={view !== 'audios'} ai={ai} job={job} setJob={setJob} jobSource={jobSource} transcript={transcript} setTranscript={setTranscript}/>
       <footer className="vh-foot">
         <button type="button" className="vh-owner-toggle" aria-label="Área do responsável pelo site" aria-expanded={ownerOpen} onClick={() => setOwnerOpen(open => !open)}/>

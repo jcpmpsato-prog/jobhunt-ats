@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react'
 import { generateJson } from './ai'
 import { downloadReport } from './report'
-import { SectionCard, sectionText, type SectionData } from './Cards'
+import { SectionCard, type SectionData } from './Cards'
 import { AccessCode } from './Fields'
 import type { AiAccess } from './useAiAccess'
 import type { TaskId } from '../../lib/aiTasks'
@@ -49,8 +49,7 @@ export default function Workbench({ hidden, kicker, title, lead, reportTitle, su
   }
 
   async function download(format: 'pdf' | 'docx') {
-    const text = [heading, ...results.map(r => sectionText(r.section.label, r.data))].filter(Boolean).join('\n\n--------------------\n\n')
-    try { await downloadReport(format, reportTitle, text) } catch { setStatus('Falha ao exportar. O relatório continua disponível na tela.') }
+    try { await downloadReport(format, { title: reportTitle, subtitle: heading, blocks: results.map(r => ({ kind: 'section' as const, title: r.section.label, data: r.data })) }) } catch { setStatus('Falha ao exportar. O relatório continua disponível na tela.') }
   }
 
   return <section className="vh-section" hidden={hidden}>
