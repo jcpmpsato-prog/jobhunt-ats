@@ -101,16 +101,26 @@ async function buildCvDocx(text: string, layout: CvLayout) {
     styles: { default: { document: { run: { font: 'Arial', size: Math.round(size * 2) } } } },
     sections: [{ properties: { page: { margin: { top: mm(edge), bottom: mm(edge), left: mm(side), right: mm(side) } } }, children }],
   })
-  return Packer.toBlob(doc)
+  // Tipo declarado explicitamente: o navegador grava o arquivo como documento do Word (.docx, Office Open XML).
+  return new Blob([await Packer.toBlob(doc)], { type: docxMime })
 }
 
+export const docxMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 export const cvFileName = 'CV-otimizado-ATS'
 
-/** Baixa o currículo em PDF, Word ou texto puro. Devolve as páginas e a fonte usadas no arquivo. */
+/** Nome do arquivo baixado: "CV - Nome do Candidato" quando a primeira linha do currículo traz o nome. */
+export function cvFileBase(text: string) {
+  const name = parseCv(text).find(line => line.kind === 'name')?.text ?? ''
+  const safe = name.replace(/[\\/:*?"<>|\u0000-\u001F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).trim()
+  return safe && /[A-Za-zÀ-ÿ]/.test(safe) ? 'CV - ' + safe : cvFileName
+}
+
+/** Baixa o currículo em PDF, Word ou texto puro. Devolve o nome do arquivo e, em PDF e Word, as páginas e a fonte usadas. */
 export async function downloadCv(format: 'pdf' | 'docx' | 'txt', text: string) {
-  if (format === 'txt') { saveBlob(new Blob([cleanForAts(text)], { type: 'text/plain;charset=utf-8' }), cvFileName + '.txt'); return null }
+  const file = cvFileBase(text) + '.' + format
+  if (format === 'txt') { saveBlob(new Blob([cleanForAts(text)], { type: 'text/plain;charset=utf-8' }), file); return { file, pages: 0, size: 0 } }
   const { doc, pages, size, layout } = await buildCvPdf(text)
-  if (format === 'pdf') doc.save(cvFileName + '.pdf')
-  else saveBlob(await buildCvDocx(text, layout), cvFileName + '.docx')
-  return { pages, size }
+  if (format === 'pdf') doc.save(file)
+  else saveBlob(await buildCvDocx(text, layout), file)
+  return { file, pages, size }
 }

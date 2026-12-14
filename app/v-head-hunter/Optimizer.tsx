@@ -4,7 +4,7 @@ import { generateJson } from './ai'
 import { level, type RankingData } from './Cards'
 import { applyEdits, cleanForAts, countBullets, countWords, numberedCv, type EditResult, type LineEdit } from '../../lib/cvText'
 import { answerLabel, bankEvidence, sameDuty, type Answer } from '../../lib/profileBank'
-import { cvFileName, downloadCv, measureCv } from './cvFile'
+import { downloadCv, measureCv } from './cvFile'
 import type { AiAccess } from './useAiAccess'
 import type { ProfileBank } from './useProfileBank'
 
@@ -151,8 +151,10 @@ export default function Optimizer({ items, selected, setSelected, busy, setBusy,
 
   async function download(format: 'pdf' | 'docx' | 'txt') {
     try {
-      const file = await downloadCv(format, finalCv)
-      setNote(`Arquivo ${cvFileName}.${format} baixado${file ? `: ${file.pages} ${file.pages === 1 ? 'página' : 'páginas'}, fonte ${String(file.size).replace('.', ',')}` : ''}.`)
+      const { file, pages, size } = await downloadCv(format, finalCv)
+      const layout = pages ? `: ${pages} ${pages === 1 ? 'página' : 'páginas'}, fonte ${String(size).replace('.', ',')}` : ''
+      const howToOpen = format === 'docx' ? ' Abra no Word, no LibreOffice ou no Google Docs (no Google Drive: Novo > Upload de arquivo, depois Abrir com > Documentos Google). Se o Windows mostrar o ícone de outro programa, como o ChatGPT, clique com o botão direito no arquivo > Abrir com > Word.' : ''
+      setNote(`Arquivo "${file}" baixado${layout}.${howToOpen}`)
     } catch { setNote('Falha ao gerar o arquivo. O texto continua disponível acima para copiar.') }
   }
 
